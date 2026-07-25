@@ -689,7 +689,6 @@
         <h2>旅行一覧</h2>
         <div class="toolbar">
           <button class="btn primary" type="button" onclick="createBlankTrip()">新しい旅行</button>
-          <button class="btn" type="button" onclick="addSampleTrip()">石垣島サンプルを追加</button>
         </div>
         <div id="tripList" class="trip-list"></div>
       </div>
@@ -974,13 +973,6 @@ function ensureUniqueTripId(trip) {
   return trip.trip.id;
 }
 
-function cloneTripWithNewId(source) {
-  const next = structuredClone(source);
-  next.trip ||= {};
-  next.trip.id = `trip_${Date.now()}_${Math.random().toString(16).slice(2)}`;
-  return next;
-}
-
 function loadTrips() {
   try {
     const savedTrips = localStorage.getItem(TRIPS_STORAGE_KEY);
@@ -1213,14 +1205,6 @@ function createBlankTrip() {
     packingItems: [],
     sourceDocuments: []
   };
-  trips.push(next);
-  activeTripId = next.trip.id;
-  ledger = next;
-  renderAll();
-}
-
-function addSampleTrip() {
-  const next = cloneTripWithNewId(sampleTrip);
   trips.push(next);
   activeTripId = next.trip.id;
   ledger = next;
