@@ -625,7 +625,6 @@
 <body>
 <div class="app">
   <header class="hero">
-    <div class="eyebrow">TabiLog Prototype</div>
     <h1 id="tripTitle">TabiLog</h1>
     <p class="subtitle" id="tripSubtitle">旅行のしおり、予約、費用をまとめる台帳</p>
   </header>
@@ -660,6 +659,32 @@
 
   <main>
     <section class="view" id="view-trips">
+      <div class="panel">
+        <h2>旅行情報</h2>
+        <form class="form" id="tripForm">
+          <label>旅行名
+            <input type="text" id="tripEditTitle" placeholder="例: 久米島の旅">
+          </label>
+          <label>行き先
+            <input type="text" id="tripEditDestination" placeholder="例: 沖縄県 久米島">
+          </label>
+          <div class="form-row">
+            <label>開始日
+              <input type="date" id="tripEditStart">
+            </label>
+            <label>終了日
+              <input type="date" id="tripEditEnd">
+            </label>
+          </div>
+          <label>メモ
+            <input type="text" id="tripEditMemo" placeholder="旅行メモ">
+          </label>
+          <div class="toolbar">
+            <button class="btn primary" type="submit">旅行情報を保存</button>
+            <button class="btn" type="button" onclick="copyCurrentTripJSON()">旅行JSONをコピー</button>
+          </div>
+        </form>
+      </div>
       <div class="panel">
         <h2>旅行一覧</h2>
         <div class="toolbar">
@@ -1111,6 +1136,17 @@ function renderAll() {
   saveLedger();
 }
 
+function renderTripForm() {
+  const trip = ledger.trip || {};
+  const title = document.getElementById("tripEditTitle");
+  if (!title) return;
+  title.value = trip.title || "";
+  document.getElementById("tripEditDestination").value = trip.destination || "";
+  document.getElementById("tripEditStart").value = trip.startDate || "";
+  document.getElementById("tripEditEnd").value = trip.endDate || "";
+  document.getElementById("tripEditMemo").value = trip.memo || "";
+}
+
 function renderTrips() {
   const list = document.getElementById("tripList");
   if (!list) return;
@@ -1140,6 +1176,17 @@ function renderHeader() {
     `${trip.destination || ""} ${formatDate(trip.startDate)} - ${formatDate(trip.endDate)}`.trim();
   const quickDate = document.getElementById("quickDate");
   if (quickDate && !quickDate.value) quickDate.value = trip.startDate || new Date().toISOString().slice(0, 10);
+  renderTripForm();
+}
+
+function saveTripInfo() {
+  ledger.trip ||= {};
+  ledger.trip.title = document.getElementById("tripEditTitle").value.trim() || "無題の旅行";
+  ledger.trip.destination = document.getElementById("tripEditDestination").value.trim();
+  ledger.trip.startDate = document.getElementById("tripEditStart").value;
+  ledger.trip.endDate = document.getElementById("tripEditEnd").value;
+  ledger.trip.memo = document.getElementById("tripEditMemo").value.trim();
+  renderAll();
 }
 
 function createBlankTrip() {
@@ -1632,6 +1679,10 @@ function setupForm() {
   select.innerHTML = categories.map(([key, label]) => `<option value="${key}">${label}</option>`).join("");
   const eventType = document.getElementById("eventType");
   eventType.innerHTML = eventTypes.map(([key, label]) => `<option value="${key}">${label}</option>`).join("");
+  document.getElementById("tripForm").addEventListener("submit", event => {
+    event.preventDefault();
+    saveTripInfo();
+  });
   document.getElementById("quickDate").value = ledger.trip?.startDate || new Date().toISOString().slice(0, 10);
   document.getElementById("eventDate").value = ledger.trip?.startDate || new Date().toISOString().slice(0, 10);
   document.getElementById("expenseSheet").addEventListener("click", event => {
@@ -1796,6 +1847,20 @@ function importTripJSON(mode) {
 
 function fillCurrentJSON() {
   document.getElementById("jsonInput").value = JSON.stringify(ledger, null, 2);
+}
+
+async function copyCurrentTripJSON() {
+  const text = JSON.stringify(ledger, null, 2);
+  try {
+    await navigator.clipboard.writeText(text);
+    alert("今の旅行JSONをコピーしました。スマホへ送って、取込に貼り付けできます。");
+  } catch {
+    const input = document.getElementById("jsonInput");
+    input.value = text;
+    input.focus();
+    input.select();
+    alert("JSONを取込欄に表示して選択しました。Ctrl+Cでコピーしてください。");
+  }
 }
 
 async function copyAIPrompt() {
