@@ -734,6 +734,8 @@
       <div class="toolbar">
         <button class="btn primary" type="button" onclick="exportCSV()">CSVエクスポート</button>
         <button class="btn" type="button" onclick="exportJSON()">JSON保存</button>
+        <button class="btn primary" type="button" onclick="downloadExpensesHTML()">HTML保存</button>
+        <button class="btn" type="button" onclick="printExpensesHTML()">印刷/PDF</button>
       </div>
       <div class="panel">
         <h2>カテゴリ別合計</h2>
@@ -1886,6 +1888,171 @@ function csvCell(value) {
 
 function exportJSON() {
   downloadBlob("tabilog_trip.json", JSON.stringify(ledger, null, 2), "application/json;charset=utf-8");
+}
+
+function expenseAmount(expense) {
+  return Number(expense.actualAmount ?? expense.plannedAmount ?? 0);
+}
+
+function buildExpenseSummaryRows(expenses) {
+  const totals = new Map();
+  for (const expense of expenses) {
+    const amount = expenseAmount(expense);
+    if (!amount) continue;
+    const key = expense.category || "other";
+    totals.set(key, (totals.get(key) || 0) + amount);
+  }
+  return [...totals.entries()].sort((a, b) => b[1] - a[1]);
+}
+
+function buildExpensesHTML(fullDocument) {
+  const trip = ledger.trip || {};
+  const theme = shareThemes.shinryoku;
+  const expenses = [...(ledger.expenses || [])]
+    .sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+  const summaryRows = buildExpenseSummaryRows(expenses);
+  const total = expenses.reduce((sum, expense) => sum + expenseAmount(expense), 0);
+  const paidTotal = expenses
+    .filter(expense => expense.paid === true)
+    .reduce((sum, expense) => sum + expenseAmount(expense), 0);
+  const unpaidTotal = expenses
+    .filter(expense => expense.paid === false)
+    .reduce((sum, expense) => sum + expenseAmount(expense), 0);
+  const inner = `
+    <header class="expense-report-head">
+      <div class="expense-report-kicker">TabiLog 費用記録</div>
+      <h1>${escapeHtml(trip.title || "旅行費用")}</h1>
+      <p>${escapeHtml(trip.destination || "")} ${escapeHtml(formatDate(trip.startDate))} - ${escapeHtml(formatDate(trip.endDate))}</p>
+    </header>
+    <section class="expense-report-summary">
+      <div>
+        <span>合計</span>
+        <strong>${escapeHtml(yen(total))}</strong>
+      </div>
+      <div>
+        <span>支払い済み</span>
+        <strong>${escapeHtml(yen(paidTotal))}</strong>
+      </div>
+      <div>
+        <span>未払い</span>
+        <strong>${escapeHtml(yen(unpaidTotal))}</strong>
+      </div>
+    </section>
+    <section class="expense-report-section">
+      <h2>カテゴリ別合計</h2>
+      ${summaryRows.length ? `
+        <div class="expense-category-grid">
+          ${summaryRows.map(([key, amount]) => `
+            <div class="expense-category-card">
+              <span>${escapeHtml(categoryLabel(key))}</span>
+              <strong>${escapeHtml(yen(amount))}</strong>
+            </div>
+          `).join("")}
+        </div>
+      ` : `<p class="expense-empty">費用カテゴリはまだありません</p>`}
+    </section>
+    <section class="expense-report-section">
+      <h2>費用一覧</h2>
+      ${expenses.length ? `
+        <table class="expense-table">
+          <thead>
+            <tr>
+              <th>日付</th>
+              <th>カテゴリ</th>
+              <th>内容</th>
+              <th>支払</th>
+              <th class="num">金額</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${expenses.map(expense => `
+              <tr>
+                <td>${escapeHtml(formatDate(expense.date))}</td>
+                <td>${escapeHtml(categoryLabel(expense.category))}</td>
+                <td>
+                  <strong>${escapeHtml(expense.title || "")}</strong>
+                  ${expense.memo ? `<div class="expense-memo">${escapeHtml(expense.memo)}</div>` : ""}
+                </td>
+                <td>${expense.paid === true ? "済" : expense.paid === false ? "未" : "不明"}</td>
+                <td class="num">${escapeHtml(yen(expenseAmount(expense)))}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      ` : `<p class="expense-empty">費用がありません</p>`}
+    </section>
+  `;
+
+  if (!fullDocument) return inner;
+  return `<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${escapeHtml(trip.title || "TabiLog")} 費用記録</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",Meiryo,sans-serif;line-height:1.55;margin:0;background:${theme.bg};color:${theme.ink}}
+main{max-width:760px;margin:0 auto;padding:18px}
+.expense-report-head{border-bottom:3px solid ${theme.accent};margin-bottom:14px;padding-bottom:12px}
+.expense-report-kicker{color:${theme.accent};font-size:12px;font-weight:800;letter-spacing:.08em}
+h1{font-size:28px;line-height:1.2;margin:2px 0 6px}
+p{color:${theme.muted};margin:0}
+.expense-report-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.expense-report-summary div,.expense-category-card{background:${theme.card};border:1px solid ${theme.line};border-radius:8px;padding:11px 12px}
+.expense-report-summary span,.expense-category-card span{color:${theme.muted};display:block;font-size:12px;font-weight:700}
+.expense-report-summary strong,.expense-category-card strong{display:block;font-size:20px;margin-top:2px}
+.expense-report-section{break-inside:avoid;page-break-inside:avoid;margin-top:18px}
+h2{border-bottom:1px solid ${theme.line};color:${theme.accent};font-size:18px;margin:0 0 10px;padding-bottom:5px}
+.expense-category-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.expense-table{background:${theme.card};border-collapse:collapse;border:1px solid ${theme.line};border-radius:8px;overflow:hidden;width:100%}
+.expense-table th,.expense-table td{border-bottom:1px solid ${theme.line};font-size:13px;padding:8px 9px;text-align:left;vertical-align:top}
+.expense-table th{background:${theme.soft};color:${theme.accent};font-size:12px}
+.expense-table tr:last-child td{border-bottom:0}
+.expense-table .num{text-align:right;white-space:nowrap}
+.expense-memo{color:${theme.muted};font-size:12px;margin-top:2px}
+.expense-empty{color:${theme.muted};font-size:13px}
+@media(max-width:640px){
+  main{padding:12px}
+  .expense-report-summary,.expense-category-grid{grid-template-columns:1fr}
+  .expense-table{display:block;overflow-x:auto}
+}
+@media print{
+  @page{margin:12mm}
+  body{background:#fff;color:#111}
+  main{max-width:none;padding:0}
+  .expense-report-head{border-bottom:2px solid #222}
+  .expense-report-kicker,h2{color:#111}
+  .expense-report-summary{grid-template-columns:repeat(3,1fr)}
+  .expense-report-summary div,.expense-category-card{background:#fff;border:1px solid #999;border-radius:0}
+  .expense-category-grid{grid-template-columns:repeat(3,1fr)}
+  .expense-table{background:#fff;border-color:#777;border-radius:0}
+  .expense-table th{background:#fff;color:#111}
+  .expense-table th,.expense-table td{border-color:#bbb;padding:6px 7px}
+}
+</style>
+</head>
+<body><main>${inner}</main></body>
+</html>`;
+}
+
+function downloadExpensesHTML() {
+  downloadBlob("tabilog_expenses.html", buildExpensesHTML(true), "text/html;charset=utf-8");
+}
+
+function printExpensesHTML() {
+  const printWindow = window.open("", "_blank");
+  if (!printWindow) {
+    downloadBlob("tabilog_expenses_print.html", buildExpensesHTML(true), "text/html;charset=utf-8");
+    alert("印刷用ページを開けなかったため、HTMLとして保存しました。保存したHTMLを開いて印刷してください。");
+    return;
+  }
+
+  const printDocument = printWindow.document;
+  printDocument.open();
+  printDocument.write(buildExpensesHTML(true));
+  printDocument.close();
+  printWindow.focus();
+  setTimeout(() => printWindow.print(), 300);
 }
 
 function downloadShareHTML() {
