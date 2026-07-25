@@ -201,6 +201,26 @@
     align-items: start;
   }
 
+  .import-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .import-layout .panel {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .import-layout .form {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .import-layout label {
+    min-height: 0;
+  }
+
   .panel {
     background: var(--card);
     border: 1px solid var(--line);
@@ -478,8 +498,12 @@
     font-size: 12px;
   }
 
+  #jsonInput {
+    min-height: 360px;
+  }
+
   .prompt-box {
-    min-height: 260px;
+    min-height: 360px;
     background: var(--soft);
     color: var(--ink);
     white-space: pre-wrap;
@@ -607,6 +631,7 @@
     h1 { font-size: 26px; }
     .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .grid-two { grid-template-columns: 1fr; }
+    #jsonInput, .prompt-box { min-height: 300px; }
     .category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 
@@ -729,7 +754,7 @@
     </section>
 
     <section class="view" id="view-import">
-      <div class="grid-two">
+      <div class="grid-two import-layout">
         <div class="panel">
           <h2>AI生成JSONを貼り付け</h2>
           <div class="form">
