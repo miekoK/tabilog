@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
@@ -734,7 +734,6 @@
       <div class="toolbar">
         <button class="btn primary" type="button" onclick="exportCSV()">CSVエクスポート</button>
         <button class="btn" type="button" onclick="exportJSON()">JSON保存</button>
-        <button class="btn danger" type="button" onclick="resetSample()">サンプルに戻す</button>
       </div>
       <div class="panel">
         <h2>カテゴリ別合計</h2>
@@ -939,46 +938,6 @@ const categories = [
   ["other", "その他"]
 ];
 
-const sampleTrip = {
-  "schema": "travel-ledger",
-  "version": "1.0",
-  "trip": {
-    "id": "trip_ishigaki_202607",
-    "title": "石垣島の旅",
-    "destination": "沖縄県 石垣島・那覇",
-    "startDate": "2026-07-02",
-    "endDate": "2026-07-07",
-    "currency": "JPY",
-    "travelers": [],
-    "memo": "5泊6日。航空券PDFとホテル予約メールから作成したTabiLogサンプル。"
-  },
-  "itineraryItems": [
-    {"id":"iti_flight_nh1263","type":"flight","title":"NH1263 静岡 -> 那覇","start":"2026-07-02T12:40:00+09:00","end":"2026-07-02T15:05:00+09:00","location":"静岡空港","destinationLocation":"那覇空港","details":"ANA Wings運航。予約番号 FJSUMT。手荷物 1PC。","reservationId":"res_ana_fjsumt","expenseId":"exp_flights_outbound","visibility":"companions","source":"e_ticket_01"},
-    {"id":"iti_flight_nh1777","type":"flight","title":"NH1777 那覇 -> 石垣","start":"2026-07-02T16:15:00+09:00","end":"2026-07-02T17:15:00+09:00","location":"那覇空港","destinationLocation":"石垣空港","details":"ANA Wings運航。予約番号 FJSUMT。手荷物 1PC。","reservationId":"res_ana_fjsumt","expenseId":"exp_flights_outbound","visibility":"companions","source":"e_ticket_01"},
-    {"id":"iti_hotel_grandview_ci","type":"lodging","title":"ホテルグランビュー石垣The First チェックイン","start":"2026-07-02T18:00:00+09:00","end":null,"location":"ホテルグランビュー石垣The First","destinationLocation":null,"details":"【8〜10階】朝食付き 高層階確約プラン。通常チェックイン 15:00から、到着予定 18:00。","reservationId":"res_hotel_grandview","expenseId":"exp_hotel_grandview","visibility":"companions","source":"hotel_booking_email"},
-    {"id":"iti_hotel_grandview_co","type":"lodging","title":"ホテルグランビュー石垣The First チェックアウト","start":"2026-07-06T10:00:00+09:00","end":null,"location":"ホテルグランビュー石垣The First","destinationLocation":null,"details":"通常チェックアウト 10:00まで。","reservationId":"res_hotel_grandview","expenseId":"exp_hotel_grandview","visibility":"companions","source":"hotel_booking_email"},
-    {"id":"iti_flight_nh1770","type":"flight","title":"NH1770 石垣 -> 那覇","start":"2026-07-06T14:20:00+09:00","end":"2026-07-06T15:25:00+09:00","location":"石垣空港","destinationLocation":"那覇空港","details":"ANA Wings運航。予約番号 FK3RYG。手荷物 1PC。","reservationId":"res_ana_fk3ryg","expenseId":"exp_flight_ishigaki_naha","visibility":"companions","source":"e_ticket_02"},
-    {"id":"iti_flight_nh1264","type":"flight","title":"NH1264 那覇 -> 静岡","start":"2026-07-07T11:10:00+09:00","end":"2026-07-07T13:30:00+09:00","location":"那覇空港","destinationLocation":"静岡空港","details":"ANA Wings運航。予約番号 FKETKR。手荷物 1PC。","reservationId":"res_ana_fketkr","expenseId":"exp_flight_naha_shizuoka","visibility":"companions","source":"e_ticket_03"}
-  ],
-  "reservations": [
-    {"id":"res_ana_fjsumt","type":"flight","provider":"ANA","confirmationCode":"FJSUMT","ticketNumber":"2052431672762","contactPhone":null,"address":null,"url":null,"checkIn":null,"checkOut":null,"paymentStatus":"paid","cancellationDeadline":null,"memo":"NH1263 静岡->那覇、NH1777 那覇->石垣。発行日 2026-04-30。","source":"e_ticket_01"},
-    {"id":"res_ana_fk3ryg","type":"flight","provider":"ANA","confirmationCode":"FK3RYG","ticketNumber":"2052431678112","contactPhone":null,"address":null,"url":null,"checkIn":null,"checkOut":null,"paymentStatus":"paid","cancellationDeadline":null,"memo":"NH1770 石垣->那覇。発行日 2026-04-30。","source":"e_ticket_02"},
-    {"id":"res_ana_fketkr","type":"flight","provider":"ANA","confirmationCode":"FKETKR","ticketNumber":"2052431689105","contactPhone":null,"address":null,"url":null,"checkIn":null,"checkOut":null,"paymentStatus":"paid","cancellationDeadline":null,"memo":"NH1264 那覇->静岡。発行日 2026-04-30。","source":"e_ticket_03"},
-    {"id":"res_hotel_grandview","type":"lodging","provider":"ホテルグランビュー石垣The First","confirmationCode":"202604300005434.01","transactionNumber":"0015881956","loginId":"TTZJSUT9","contactPhone":"0980-82-6161","address":"〒907-0004 沖縄県石垣市登野城1番地","url":"https://granview.co.jp/ishigaki/","checkIn":"2026-07-02T18:00:00+09:00","checkOut":"2026-07-06T10:00:00+09:00","paymentStatus":"paid","cancellationDeadline":null,"memo":"4泊。【8〜10階】朝食付き 高層階確約プラン。通常チェックイン15:00から。クレジットカード一括精算済み。","source":"hotel_booking_email"}
-  ],
-  "expenses": [
-    {"id":"exp_flights_outbound","category":"flight","title":"往路航空券 静岡 -> 那覇 -> 石垣","date":"2026-07-02","plannedAmount":21410,"actualAmount":21410,"currency":"JPY","paid":true,"paymentMethod":"credit_card","source":"e_ticket_01","visibility":"personal","relatedItineraryId":"iti_flight_nh1263","relatedReservationId":"res_ana_fjsumt","memo":"Fare JPY18,900 + taxes/fees JPY2,510 = total JPY21,410。カード下4桁 9036。"},
-    {"id":"exp_flight_ishigaki_naha","category":"flight","title":"航空券 石垣 -> 那覇","date":"2026-07-06","plannedAmount":5960,"actualAmount":5960,"currency":"JPY","paid":true,"paymentMethod":"credit_card","source":"e_ticket_02","visibility":"personal","relatedItineraryId":"iti_flight_nh1770","relatedReservationId":"res_ana_fk3ryg","memo":"Fare JPY5,200 + taxes/fees JPY760 = total JPY5,960。カード下4桁 9036。"},
-    {"id":"exp_flight_naha_shizuoka","category":"flight","title":"航空券 那覇 -> 静岡","date":"2026-07-07","plannedAmount":13030,"actualAmount":13030,"currency":"JPY","paid":true,"paymentMethod":"credit_card","source":"e_ticket_03","visibility":"personal","relatedItineraryId":"iti_flight_nh1264","relatedReservationId":"res_ana_fketkr","memo":"Fare JPY11,500 + taxes/fees JPY1,530 = total JPY13,030。カード下4桁 8114。"},
-    {"id":"exp_hotel_grandview","category":"lodging","title":"ホテルグランビュー石垣The First 4泊","date":"2026-07-02","plannedAmount":77200,"actualAmount":77200,"currency":"JPY","paid":true,"paymentMethod":"credit_card","source":"hotel_booking_email","visibility":"personal","relatedItineraryId":"iti_hotel_grandview_ci","relatedReservationId":"res_hotel_grandview","memo":"宿泊料金合計77,200円。入湯税・地方税等は現地払いの場合あり。"}
-  ],
-  "notes": [
-    {"id":"note_hotel_tax","date":"2026-07-02","title":"宿泊税等の現地払い可能性","body":"入湯税、地方税諸税などは別途、現地にて支払いが発生する場合あり。","visibility":"personal"}
-  ],
-  "packingItems": [],
-  "sourceDocuments": []
-};
-
 const TRIPS_STORAGE_KEY = "tabilog_trips_v2";
 let trips = loadTrips();
 let activeTripId = loadActiveTripId();
@@ -996,6 +955,30 @@ function ensureUniqueTripId(trip) {
     trip.trip.id = `trip_${Date.now()}_${Math.random().toString(16).slice(2)}`;
   }
   return trip.trip.id;
+}
+
+function createEmptyTrip(title = "新しい旅行") {
+  const today = new Date().toISOString().slice(0, 10);
+  return {
+    schema: "travel-ledger",
+    version: 1,
+    trip: {
+      id: `trip_${Date.now()}_${Math.random().toString(16).slice(2)}`,
+      title,
+      destination: "",
+      startDate: today,
+      endDate: today,
+      currency: "JPY",
+      travelers: [],
+      memo: ""
+    },
+    itineraryItems: [],
+    reservations: [],
+    expenses: [],
+    notes: [],
+    packingItems: [],
+    sourceDocuments: []
+  };
 }
 
 function loadTrips() {
@@ -1016,9 +999,7 @@ function loadTrips() {
     }
   } catch {
   }
-  const initial = structuredClone(sampleTrip);
-  normalizeTripId(initial);
-  return [initial];
+  return [createEmptyTrip()];
 }
 
 function loadActiveTripId() {
@@ -1209,27 +1190,7 @@ function saveTripInfo() {
 function createBlankTrip() {
   const title = prompt("旅行名を入力してください", "新しい旅行");
   if (title === null) return;
-  const today = new Date().toISOString().slice(0, 10);
-  const next = {
-    schema: "travel-ledger",
-    version: 1,
-    trip: {
-      id: `trip_${Date.now()}`,
-      title: title.trim() || "新しい旅行",
-      destination: "",
-      startDate: today,
-      endDate: today,
-      currency: "JPY",
-      travelers: [],
-      memo: ""
-    },
-    itineraryItems: [],
-    reservations: [],
-    expenses: [],
-    notes: [],
-    packingItems: [],
-    sourceDocuments: []
-  };
+  const next = createEmptyTrip(title.trim() || "新しい旅行");
   trips.push(next);
   activeTripId = next.trip.id;
   ledger = next;
@@ -1884,12 +1845,6 @@ async function copyAIPrompt() {
   }
 }
 
-function resetSample() {
-  if (!confirm("現在開いている旅行を石垣島サンプルに戻しますか？ 手入力した支出は消えます。")) return;
-  const next = structuredClone(sampleTrip);
-  replaceCurrentTrip(next);
-}
-
 function downloadBlob(filename, content, type) {
   const blob = new Blob([content], { type });
   const url = URL.createObjectURL(blob);
@@ -1967,3 +1922,4 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </script>
 </body>
 </html>
+
