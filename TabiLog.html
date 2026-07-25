@@ -1,0 +1,1895 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="TabiLog">
+<meta name="theme-color" content="#0097c9">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="./assets/favicon-16.png">
+<title>TabiLog</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #eef6fb;
+    --ink: #14313d;
+    --muted: #607986;
+    --line: #d5e7ef;
+    --card: #ffffff;
+    --soft: #e5f6fb;
+    --accent: #0097c9;
+    --accent-2: #28b8d4;
+    --accent-3: #647a86;
+    --danger: #b42318;
+    --shadow: 0 8px 24px rgba(20, 72, 92, 0.08);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  button, input, select, textarea {
+    font: inherit;
+  }
+
+  button {
+    border: 0;
+    cursor: pointer;
+  }
+
+  .app {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+
+  .hero {
+    padding: 24px 4px 18px;
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 62%, transparent);
+  }
+
+  .eyebrow {
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    margin: 4px 0 6px;
+    font-size: 30px;
+    line-height: 1.15;
+    letter-spacing: 0;
+  }
+
+  .subtitle {
+    margin: 0;
+    color: var(--muted);
+  }
+
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin: 10px 0 16px;
+  }
+
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px;
+    box-shadow: var(--shadow);
+  }
+
+  .stat:first-child {
+    border-top: 3px solid var(--accent);
+  }
+
+  .stat:nth-child(2) {
+    border-top: 3px solid var(--accent-2);
+  }
+
+  .stat-label {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .stat-value {
+    margin-top: 4px;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .stat-value.compact {
+    font-size: 15px;
+    line-height: 1.35;
+  }
+
+  .tabs {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 8px 0;
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    backdrop-filter: blur(12px);
+  }
+
+  .tab {
+    flex: 0 0 auto;
+    min-height: 38px;
+    padding: 8px 13px;
+    border-radius: 999px;
+    background: var(--soft);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    font-weight: 700;
+  }
+
+  .tab.active {
+    background: linear-gradient(105deg, var(--accent) 0%, var(--accent-2) 100%);
+    color: #fff;
+    border-color: var(--accent);
+    box-shadow: 0 6px 16px rgba(0, 151, 201, 0.22);
+  }
+
+  .view {
+    display: none;
+    padding: 8px 0 28px;
+  }
+
+  .view.active {
+    display: block;
+  }
+
+  .toolbar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 8px 0 14px;
+  }
+
+  .btn {
+    min-height: 40px;
+    padding: 9px 13px;
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    font-weight: 700;
+  }
+
+  .btn.primary {
+    background: linear-gradient(105deg, var(--accent) 0%, var(--accent-2) 100%);
+    color: #fff;
+    border-color: var(--accent);
+    box-shadow: 0 8px 18px rgba(0, 151, 201, 0.18);
+  }
+
+  .btn.danger {
+    color: var(--danger);
+  }
+
+  .btn.icon-danger {
+    min-height: 34px;
+    padding: 6px 10px;
+    color: var(--danger);
+    background: transparent;
+  }
+
+  .grid-two {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(280px, 0.9fr);
+    gap: 14px;
+    align-items: start;
+  }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+    box-shadow: var(--shadow);
+  }
+
+  .panel + .panel {
+    margin-top: 12px;
+  }
+
+  .panel h2 {
+    margin: 0 0 10px;
+    font-size: 17px;
+    line-height: 1.25;
+  }
+
+  .next-card {
+    margin-bottom: 12px;
+    border-left: 4px solid var(--accent);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--soft) 76%, #fff), var(--card));
+  }
+
+  .next-label {
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+  }
+
+  .next-title {
+    margin-top: 3px;
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .category-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .category-card {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px;
+    background: var(--soft);
+  }
+
+  .category-label {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .category-amount {
+    margin-top: 2px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .day {
+    margin-bottom: 16px;
+  }
+
+  .day-title {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 16px 0 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--soft);
+    color: var(--accent);
+    font-weight: 800;
+  }
+
+  .day-title span {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .event {
+    display: grid;
+    grid-template-columns: 60px minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px 0 12px 8px;
+    border-top: 1px solid var(--line);
+  }
+
+  .event-body {
+    position: relative;
+    min-width: 0;
+    padding-right: 28px;
+  }
+
+  .event-delete {
+    position: absolute;
+    top: -2px;
+    right: 0;
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 22px;
+    line-height: 1;
+    font-weight: 400;
+  }
+
+  .event-delete:hover {
+    background: var(--soft);
+    color: var(--danger);
+  }
+
+  .event-time {
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .event-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    font-weight: 800;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  .type-tag {
+    display: inline-flex;
+    align-items: center;
+    min-height: 22px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--soft);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 800;
+  }
+
+  .type-flight { background: #e4f5fb; color: #0077a8; }
+  .type-lodging { background: #eef5f8; color: #4d6875; }
+  .type-meal { background: #eaf7fb; color: #0b839d; }
+  .type-activity { background: #e7f3fb; color: #286f9b; }
+  .type-transport, .type-rental_car, .type-ferry { background: #eef5f8; color: #526f7c; }
+
+  .event-detail, .meta {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .route {
+    margin-top: 3px;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .details {
+    margin-top: 3px;
+  }
+
+  .expense-row, .reservation-row, .note-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .expense-title, .reservation-title {
+    font-weight: 800;
+    overflow-wrap: anywhere;
+  }
+
+  .amount {
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--soft);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .badge.paid {
+    color: var(--accent);
+  }
+
+  .trip-list {
+    display: grid;
+    gap: 10px;
+  }
+
+  .trip-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: center;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--card);
+    padding: 12px;
+  }
+
+  .trip-card.active {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 16%, transparent);
+  }
+
+  .trip-card-title {
+    font-weight: 800;
+    overflow-wrap: anywhere;
+  }
+
+  .trip-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .form {
+    display: grid;
+    gap: 10px;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  label {
+    display: grid;
+    gap: 4px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  input, select, textarea {
+    width: 100%;
+    min-height: 40px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ink);
+    padding: 9px 10px;
+  }
+
+  textarea {
+    min-height: 180px;
+    resize: vertical;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 12px;
+  }
+
+  .prompt-box {
+    min-height: 260px;
+    background: var(--soft);
+    color: var(--ink);
+    white-space: pre-wrap;
+  }
+
+  .error {
+    display: none;
+    color: var(--danger);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .empty {
+    color: var(--muted);
+    padding: 18px 0;
+  }
+
+  .share-preview {
+    background: var(--card);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+  }
+
+  .share-preview h2 {
+    color: var(--accent);
+  }
+
+  @media print {
+    body {
+      background: #fff;
+    }
+
+    .hero,
+    .summary,
+    .tabs,
+    .view:not(#view-share),
+    .share-toolbar,
+    .bottom-action,
+    .footer-space,
+    .sheet-backdrop {
+      display: none !important;
+    }
+
+    .app {
+      max-width: none;
+      padding: 0;
+    }
+
+    #view-share {
+      display: block !important;
+      padding: 0;
+    }
+
+    .share-preview {
+      border: 0;
+      box-shadow: none;
+      padding: 0;
+      background: #fff;
+    }
+  }
+
+  .footer-space {
+    height: 92px;
+  }
+
+  .bottom-action {
+    position: sticky;
+    bottom: 0;
+    z-index: 8;
+    display: flex;
+    justify-content: center;
+    padding: 10px 0 4px;
+    background: linear-gradient(180deg, transparent, var(--bg) 32%, var(--bg));
+  }
+
+  .bottom-action .btn {
+    width: min(100%, 460px);
+    min-height: 52px;
+    font-size: 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: none;
+    align-items: end;
+    background: rgba(20, 24, 22, 0.35);
+    padding: 12px;
+  }
+
+  .sheet-backdrop.open {
+    display: flex;
+  }
+
+  .sheet {
+    width: min(100%, 560px);
+    margin: 0 auto;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px;
+    box-shadow: 0 18px 60px rgba(31, 45, 36, 0.24);
+  }
+
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .sheet-head h2 {
+    margin: 0;
+    font-size: 17px;
+  }
+  }
+
+  @media (max-width: 760px) {
+    .app { padding: 12px; }
+    h1 { font-size: 26px; }
+    .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-two { grid-template-columns: 1fr; }
+    .category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @media (max-width: 430px) {
+    .summary { grid-template-columns: 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+    .event { grid-template-columns: 54px minmax(0, 1fr); }
+    .expense-row, .reservation-row, .trip-card { grid-template-columns: 1fr; }
+    .trip-actions { justify-content: flex-start; }
+    .amount { white-space: normal; }
+    .category-grid { grid-template-columns: 1fr; }
+    .sheet-backdrop { padding: 8px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hero">
+    <div class="eyebrow">TabiLog Prototype</div>
+    <h1 id="tripTitle">TabiLog</h1>
+    <p class="subtitle" id="tripSubtitle">旅行のしおり、予約、費用をまとめる台帳</p>
+  </header>
+
+  <section class="summary" aria-label="旅行サマリー">
+    <div class="stat">
+      <div class="stat-label">予定費用</div>
+      <div class="stat-value" id="plannedTotal">0円</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">実費</div>
+      <div class="stat-value" id="actualTotal">0円</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">未払い</div>
+      <div class="stat-value" id="unpaidTotal">0円</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">次の予定</div>
+      <div class="stat-value compact" id="nextStat">未定</div>
+    </div>
+  </section>
+
+  <nav class="tabs" aria-label="表示切り替え">
+    <button class="tab" data-view="trips">旅行</button>
+    <button class="tab active" data-view="itinerary">しおり</button>
+    <button class="tab" data-view="expenses">費用</button>
+    <button class="tab" data-view="reservations">予約</button>
+    <button class="tab" data-view="import">取込</button>
+    <button class="tab" data-view="share">共有</button>
+  </nav>
+
+  <main>
+    <section class="view" id="view-trips">
+      <div class="panel">
+        <h2>旅行一覧</h2>
+        <div class="toolbar">
+          <button class="btn primary" type="button" onclick="createBlankTrip()">新しい旅行</button>
+          <button class="btn" type="button" onclick="addSampleTrip()">石垣島サンプルを追加</button>
+        </div>
+        <div id="tripList" class="trip-list"></div>
+      </div>
+    </section>
+
+    <section class="view active" id="view-itinerary">
+      <div class="panel">
+        <div class="panel next-card" id="nextCard"></div>
+        <div class="toolbar">
+          <button class="btn primary" type="button" onclick="openEventSheet()">予定を追加</button>
+        </div>
+        <h2>日別タイムライン</h2>
+        <div id="itineraryList"></div>
+      </div>
+    </section>
+
+    <section class="view" id="view-expenses">
+      <div class="toolbar">
+        <button class="btn primary" type="button" onclick="exportCSV()">CSVエクスポート</button>
+        <button class="btn" type="button" onclick="exportJSON()">JSON保存</button>
+        <button class="btn danger" type="button" onclick="resetSample()">サンプルに戻す</button>
+      </div>
+      <div class="panel">
+        <h2>カテゴリ別合計</h2>
+        <div id="categoryTotals"></div>
+      </div>
+      <div class="panel">
+        <h2>費用一覧</h2>
+        <div id="expenseList"></div>
+      </div>
+    </section>
+
+    <section class="view" id="view-reservations">
+      <div class="panel">
+        <h2>予約情報</h2>
+        <div id="reservationList"></div>
+      </div>
+    </section>
+
+    <section class="view" id="view-import">
+      <div class="grid-two">
+        <div class="panel">
+          <h2>AI生成JSONを貼り付け</h2>
+          <div class="form">
+            <label>TabiLog用JSON
+              <textarea id="jsonInput" spellcheck="false" placeholder="AIが作成した travel-ledger JSON をここに貼り付け"></textarea>
+            </label>
+            <div class="error" id="jsonError"></div>
+            <div class="toolbar">
+              <button class="btn primary" type="button" onclick="mergeCurrentTripFromJSON()">今の旅行に追加</button>
+              <button class="btn" type="button" onclick="importJSON()">新しい旅行として追加</button>
+              <button class="btn" type="button" onclick="replaceCurrentTripFromJSON()">今の旅行を置き換え</button>
+              <button class="btn" type="button" onclick="fillCurrentJSON()">バックアップJSONを表示</button>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>AI用プロンプト</h2>
+          <textarea id="aiPrompt" class="prompt-box" readonly spellcheck="false">以下の旅行予約メールから、Google Calendarに登録する予定と、TabiLog用JSONを作成してください。
+
+やってほしいこと:
+1. Google Calendarに登録する予定を、日付・時刻・タイトル・場所・説明つきで整理してください。
+2. 同時にTabiLog用JSONを travel-ledger schema で作成してください。
+3. TabiLog JSONには trip / itineraryItems / reservations / expenses / notes を含めてください。
+4. expenses には航空券・宿泊・レンタカー・アクティビティなど予約由来の費用だけを入れてください。
+5. 旅行中に手入力する昼食・バス代・お土産などの支出は含めないでください。
+6. 不明な金額や電話番号は null にしてください。
+7. 予約番号、支払い状況、住所、電話番号、チェックイン/チェックアウト時刻が分かる場合は reservations に入れてください。
+8. 既存の旅行に追加するデータの場合でも、追加分だけでなく travel-ledger schema と trip を含むJSONにしてください。
+
+出力は次の順番にしてください:
+1. Google Calendar登録用の予定一覧
+2. TabiLogに貼り付けるJSONだけをコードブロックで出力</textarea>
+          <div class="toolbar">
+            <button class="btn primary" type="button" onclick="copyAIPrompt()">プロンプトをコピー</button>
+          </div>
+          <div class="meta">予約メールをAIに渡すとき、このプロンプトを一緒に貼るとTabiLogへ読み込みやすい形になります。</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-share">
+      <div class="toolbar share-toolbar">
+        <label>共有プリセット
+          <select id="sharePreset" onchange="renderShare()">
+            <option value="personal">自分用</option>
+            <option value="companions" selected>同行者用</option>
+            <option value="external">外部共有用</option>
+          </select>
+        </label>
+        <label>テーマ
+          <select id="shareTheme" onchange="renderShare()">
+            <option value="shinryoku" selected>石垣ブルー</option>
+            <option value="ocean">海色</option>
+            <option value="kyoto">墨と朱</option>
+            <option value="snow">雪景色</option>
+            <option value="onsen">温泉</option>
+          </select>
+        </label>
+        <button class="btn primary" type="button" onclick="downloadShareHTML()">HTML保存</button>
+        <button class="btn" type="button" onclick="printShareHTML()">印刷/PDF</button>
+      </div>
+      <div class="share-preview" id="sharePreview"></div>
+    </section>
+  </main>
+  <div class="bottom-action">
+    <button class="btn primary" type="button" onclick="openExpenseSheet()">支出を追加</button>
+  </div>
+  <div class="footer-space"></div>
+</div>
+
+<div class="sheet-backdrop" id="expenseSheet" role="dialog" aria-modal="true" aria-labelledby="expenseSheetTitle">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 id="expenseSheetTitle">支出を追加</h2>
+      <button class="btn" type="button" onclick="closeExpenseSheet()">閉じる</button>
+    </div>
+    <form class="form" id="expenseForm">
+      <div class="form-row">
+        <label>金額
+          <input type="number" id="quickAmount" min="0" inputmode="numeric" placeholder="例: 1200">
+        </label>
+        <label>カテゴリ
+          <select id="quickCategory"></select>
+        </label>
+      </div>
+      <label>メモ
+        <input type="text" id="quickMemo" placeholder="例: 昼食、バス代、お土産">
+      </label>
+      <label>日付
+        <input type="date" id="quickDate">
+      </label>
+      <button class="btn primary" type="submit">追加する</button>
+    </form>
+  </div>
+</div>
+
+<div class="sheet-backdrop" id="eventSheet" role="dialog" aria-modal="true" aria-labelledby="eventSheetTitle">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 id="eventSheetTitle">予定を追加</h2>
+      <button class="btn" type="button" onclick="closeEventSheet()">閉じる</button>
+    </div>
+    <form class="form" id="eventForm">
+      <div class="form-row">
+        <label>カテゴリ
+          <select id="eventType"></select>
+        </label>
+        <label>日付
+          <input type="date" id="eventDate">
+        </label>
+      </div>
+      <div class="form-row">
+        <label>開始
+          <input type="time" id="eventStartTime">
+        </label>
+        <label>終了
+          <input type="time" id="eventEndTime">
+        </label>
+      </div>
+      <label>内容
+        <input type="text" id="eventTitle" placeholder="例: はての浜ツアー、夕食予約">
+      </label>
+      <div class="form-row">
+        <label>場所
+          <input type="text" id="eventLocation" placeholder="例: ホテル、久米島空港">
+        </label>
+        <label>到着地
+          <input type="text" id="eventDestination" placeholder="移動予定だけ入力">
+        </label>
+      </div>
+      <div class="form-row">
+        <label>費用
+          <input type="number" id="eventAmount" min="0" inputmode="numeric" placeholder="任意">
+        </label>
+        <label>支払い
+          <select id="eventPaid">
+            <option value="unpaid" selected>未払い・予定</option>
+            <option value="paid">支払い済み</option>
+            <option value="none">費用に入れない</option>
+          </select>
+        </label>
+      </div>
+      <label>メモ
+        <input type="text" id="eventMemo" placeholder="予約番号、持ち物、注意点など">
+      </label>
+      <button class="btn primary" type="submit">追加する</button>
+    </form>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = "tabilog_trip_v1";
+
+const eventTypes = [
+  ["flight", "飛行機"],
+  ["lodging", "宿泊"],
+  ["meal", "食事"],
+  ["activity", "遊び・体験"],
+  ["transport", "移動"],
+  ["rental_car", "レンタカー"],
+  ["ferry", "船"],
+  ["note", "メモ"]
+];
+
+const categories = [
+  ["transport", "交通"],
+  ["flight", "航空券"],
+  ["lodging", "宿泊"],
+  ["meal", "食事"],
+  ["cafe", "カフェ"],
+  ["activity", "観光・体験"],
+  ["diving_activity", "ダイビング・アクティビティ"],
+  ["rental_car", "レンタカー"],
+  ["gas", "ガソリン"],
+  ["parking", "駐車場"],
+  ["ferry_boat", "フェリー・船"],
+  ["souvenir", "お土産"],
+  ["shopping", "買い物"],
+  ["insurance", "保険"],
+  ["connectivity", "通信"],
+  ["fee", "手数料"],
+  ["other", "その他"]
+];
+
+const sampleTrip = {
+  "schema": "travel-ledger",
+  "version": "1.0",
+  "trip": {
+    "id": "trip_ishigaki_202607",
+    "title": "石垣島の旅",
+    "destination": "沖縄県 石垣島・那覇",
+    "startDate": "2026-07-02",
+    "endDate": "2026-07-07",
+    "currency": "JPY",
+    "travelers": [],
+    "memo": "5泊6日。航空券PDFとホテル予約メールから作成したTabiLogサンプル。"
+  },
+  "itineraryItems": [
+    {"id":"iti_flight_nh1263","type":"flight","title":"NH1263 静岡 -> 那覇","start":"2026-07-02T12:40:00+09:00","end":"2026-07-02T15:05:00+09:00","location":"静岡空港","destinationLocation":"那覇空港","details":"ANA Wings運航。予約番号 FJSUMT。手荷物 1PC。","reservationId":"res_ana_fjsumt","expenseId":"exp_flights_outbound","visibility":"companions","source":"e_ticket_01"},
+    {"id":"iti_flight_nh1777","type":"flight","title":"NH1777 那覇 -> 石垣","start":"2026-07-02T16:15:00+09:00","end":"2026-07-02T17:15:00+09:00","location":"那覇空港","destinationLocation":"石垣空港","details":"ANA Wings運航。予約番号 FJSUMT。手荷物 1PC。","reservationId":"res_ana_fjsumt","expenseId":"exp_flights_outbound","visibility":"companions","source":"e_ticket_01"},
+    {"id":"iti_hotel_grandview_ci","type":"lodging","title":"ホテルグランビュー石垣The First チェックイン","start":"2026-07-02T18:00:00+09:00","end":null,"location":"ホテルグランビュー石垣The First","destinationLocation":null,"details":"【8〜10階】朝食付き 高層階確約プラン。通常チェックイン 15:00から、到着予定 18:00。","reservationId":"res_hotel_grandview","expenseId":"exp_hotel_grandview","visibility":"companions","source":"hotel_booking_email"},
+    {"id":"iti_hotel_grandview_co","type":"lodging","title":"ホテルグランビュー石垣The First チェックアウト","start":"2026-07-06T10:00:00+09:00","end":null,"location":"ホテルグランビュー石垣The First","destinationLocation":null,"details":"通常チェックアウト 10:00まで。","reservationId":"res_hotel_grandview","expenseId":"exp_hotel_grandview","visibility":"companions","source":"hotel_booking_email"},
+    {"id":"iti_flight_nh1770","type":"flight","title":"NH1770 石垣 -> 那覇","start":"2026-07-06T14:20:00+09:00","end":"2026-07-06T15:25:00+09:00","location":"石垣空港","destinationLocation":"那覇空港","details":"ANA Wings運航。予約番号 FK3RYG。手荷物 1PC。","reservationId":"res_ana_fk3ryg","expenseId":"exp_flight_ishigaki_naha","visibility":"companions","source":"e_ticket_02"},
+    {"id":"iti_flight_nh1264","type":"flight","title":"NH1264 那覇 -> 静岡","start":"2026-07-07T11:10:00+09:00","end":"2026-07-07T13:30:00+09:00","location":"那覇空港","destinationLocation":"静岡空港","details":"ANA Wings運航。予約番号 FKETKR。手荷物 1PC。","reservationId":"res_ana_fketkr","expenseId":"exp_flight_naha_shizuoka","visibility":"companions","source":"e_ticket_03"}
+  ],
+  "reservations": [
+    {"id":"res_ana_fjsumt","type":"flight","provider":"ANA","confirmationCode":"FJSUMT","ticketNumber":"2052431672762","contactPhone":null,"address":null,"url":null,"checkIn":null,"checkOut":null,"paymentStatus":"paid","cancellationDeadline":null,"memo":"NH1263 静岡->那覇、NH1777 那覇->石垣。発行日 2026-04-30。","source":"e_ticket_01"},
+    {"id":"res_ana_fk3ryg","type":"flight","provider":"ANA","confirmationCode":"FK3RYG","ticketNumber":"2052431678112","contactPhone":null,"address":null,"url":null,"checkIn":null,"checkOut":null,"paymentStatus":"paid","cancellationDeadline":null,"memo":"NH1770 石垣->那覇。発行日 2026-04-30。","source":"e_ticket_02"},
+    {"id":"res_ana_fketkr","type":"flight","provider":"ANA","confirmationCode":"FKETKR","ticketNumber":"2052431689105","contactPhone":null,"address":null,"url":null,"checkIn":null,"checkOut":null,"paymentStatus":"paid","cancellationDeadline":null,"memo":"NH1264 那覇->静岡。発行日 2026-04-30。","source":"e_ticket_03"},
+    {"id":"res_hotel_grandview","type":"lodging","provider":"ホテルグランビュー石垣The First","confirmationCode":"202604300005434.01","transactionNumber":"0015881956","loginId":"TTZJSUT9","contactPhone":"0980-82-6161","address":"〒907-0004 沖縄県石垣市登野城1番地","url":"https://granview.co.jp/ishigaki/","checkIn":"2026-07-02T18:00:00+09:00","checkOut":"2026-07-06T10:00:00+09:00","paymentStatus":"paid","cancellationDeadline":null,"memo":"4泊。【8〜10階】朝食付き 高層階確約プラン。通常チェックイン15:00から。クレジットカード一括精算済み。","source":"hotel_booking_email"}
+  ],
+  "expenses": [
+    {"id":"exp_flights_outbound","category":"flight","title":"往路航空券 静岡 -> 那覇 -> 石垣","date":"2026-07-02","plannedAmount":21410,"actualAmount":21410,"currency":"JPY","paid":true,"paymentMethod":"credit_card","source":"e_ticket_01","visibility":"personal","relatedItineraryId":"iti_flight_nh1263","relatedReservationId":"res_ana_fjsumt","memo":"Fare JPY18,900 + taxes/fees JPY2,510 = total JPY21,410。カード下4桁 9036。"},
+    {"id":"exp_flight_ishigaki_naha","category":"flight","title":"航空券 石垣 -> 那覇","date":"2026-07-06","plannedAmount":5960,"actualAmount":5960,"currency":"JPY","paid":true,"paymentMethod":"credit_card","source":"e_ticket_02","visibility":"personal","relatedItineraryId":"iti_flight_nh1770","relatedReservationId":"res_ana_fk3ryg","memo":"Fare JPY5,200 + taxes/fees JPY760 = total JPY5,960。カード下4桁 9036。"},
+    {"id":"exp_flight_naha_shizuoka","category":"flight","title":"航空券 那覇 -> 静岡","date":"2026-07-07","plannedAmount":13030,"actualAmount":13030,"currency":"JPY","paid":true,"paymentMethod":"credit_card","source":"e_ticket_03","visibility":"personal","relatedItineraryId":"iti_flight_nh1264","relatedReservationId":"res_ana_fketkr","memo":"Fare JPY11,500 + taxes/fees JPY1,530 = total JPY13,030。カード下4桁 8114。"},
+    {"id":"exp_hotel_grandview","category":"lodging","title":"ホテルグランビュー石垣The First 4泊","date":"2026-07-02","plannedAmount":77200,"actualAmount":77200,"currency":"JPY","paid":true,"paymentMethod":"credit_card","source":"hotel_booking_email","visibility":"personal","relatedItineraryId":"iti_hotel_grandview_ci","relatedReservationId":"res_hotel_grandview","memo":"宿泊料金合計77,200円。入湯税・地方税等は現地払いの場合あり。"}
+  ],
+  "notes": [
+    {"id":"note_hotel_tax","date":"2026-07-02","title":"宿泊税等の現地払い可能性","body":"入湯税、地方税諸税などは別途、現地にて支払いが発生する場合あり。","visibility":"personal"}
+  ],
+  "packingItems": [],
+  "sourceDocuments": []
+};
+
+const TRIPS_STORAGE_KEY = "tabilog_trips_v2";
+let trips = loadTrips();
+let activeTripId = loadActiveTripId();
+let ledger = getActiveTrip();
+
+function normalizeTripId(trip) {
+  trip.trip ||= {};
+  if (!trip.trip.id) trip.trip.id = `trip_${Date.now()}_${Math.random().toString(16).slice(2)}`;
+  return trip.trip.id;
+}
+
+function ensureUniqueTripId(trip) {
+  normalizeTripId(trip);
+  if (trips.some(existing => existing.trip?.id === trip.trip.id)) {
+    trip.trip.id = `trip_${Date.now()}_${Math.random().toString(16).slice(2)}`;
+  }
+  return trip.trip.id;
+}
+
+function cloneTripWithNewId(source) {
+  const next = structuredClone(source);
+  next.trip ||= {};
+  next.trip.id = `trip_${Date.now()}_${Math.random().toString(16).slice(2)}`;
+  return next;
+}
+
+function loadTrips() {
+  try {
+    const savedTrips = localStorage.getItem(TRIPS_STORAGE_KEY);
+    if (savedTrips) {
+      const parsed = JSON.parse(savedTrips);
+      if (Array.isArray(parsed) && parsed.length) {
+        parsed.forEach(normalizeTripId);
+        return parsed;
+      }
+    }
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      normalizeTripId(parsed);
+      return [parsed];
+    }
+  } catch {
+  }
+  const initial = structuredClone(sampleTrip);
+  normalizeTripId(initial);
+  return [initial];
+}
+
+function loadActiveTripId() {
+  const saved = localStorage.getItem("tabilog_active_trip_id");
+  return saved && trips.some(trip => trip.trip?.id === saved) ? saved : trips[0].trip.id;
+}
+
+function getActiveTrip() {
+  return trips.find(trip => trip.trip?.id === activeTripId) || trips[0];
+}
+
+function saveTrips() {
+  const index = trips.findIndex(trip => trip.trip?.id === activeTripId);
+  if (index >= 0) trips[index] = ledger;
+  localStorage.setItem(TRIPS_STORAGE_KEY, JSON.stringify(trips));
+  localStorage.setItem("tabilog_active_trip_id", activeTripId);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(ledger));
+}
+
+function saveLedger() {
+  normalizeTripId(ledger);
+  saveTrips();
+}
+
+function setActiveTrip(id) {
+  saveLedger();
+  activeTripId = id;
+  ledger = getActiveTrip();
+  renderAll();
+}
+
+function yen(value) {
+  if (value === null || value === undefined || value === "") return "-";
+  return Number(value).toLocaleString("ja-JP") + "円";
+}
+
+function dateOnly(value) {
+  if (!value) return "";
+  return value.slice(0, 10);
+}
+
+function formatDate(value) {
+  if (!value) return "";
+  const date = new Date(value.length === 10 ? value + "T00:00:00+09:00" : value);
+  if (Number.isNaN(date.getTime())) return value;
+  return `${date.getMonth() + 1}/${date.getDate()} (${["日","月","火","水","木","金","土"][date.getDay()]})`;
+}
+
+function formatTime(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+function categoryLabel(key) {
+  return (categories.find(c => c[0] === key) || [key, key || "その他"])[1];
+}
+
+function eventTypeLabel(key) {
+  return (eventTypes.find(t => t[0] === key) || [key, key || "予定"])[1];
+}
+
+function expenseCategoryForEventType(type) {
+  return {
+    flight: "flight",
+    lodging: "lodging",
+    meal: "meal",
+    activity: "activity",
+    transport: "transport",
+    rental_car: "rental_car",
+    ferry: "ferry_boat",
+    note: "other"
+  }[type] || "other";
+}
+
+function iconFor(type) {
+  return {
+    flight: "飛",
+    lodging: "泊",
+    meal: "食",
+    activity: "遊",
+    transport: "移",
+    rental_car: "車",
+    ferry: "船",
+    note: "メ"
+  }[type] || "予";
+}
+
+function typeLabel(type) {
+  return {
+    flight: "飛",
+    lodging: "宿",
+    meal: "食",
+    activity: "遊",
+    transport: "移",
+    rental_car: "車",
+    ferry: "船",
+    note: "メ"
+  }[type] || "予定";
+}
+
+function typeClass(type) {
+  return `type-${String(type || "other").replace(/[^a-z0-9_-]/gi, "_")}`;
+}
+
+function routeText(item) {
+  if (item.location && item.destinationLocation) return `${item.location} → ${item.destinationLocation}`;
+  return item.location || item.destinationLocation || "";
+}
+
+function canShow(item, preset) {
+  if (preset === "personal") return item.visibility !== "hidden";
+  if (preset === "companions") return item.visibility === "companions" || item.visibility === "external" || !item.visibility;
+  return item.visibility === "external" || item.visibility === "companions" || !item.visibility;
+}
+
+function renderAll() {
+  renderTrips();
+  renderHeader();
+  renderSummary();
+  renderItinerary();
+  renderExpenses();
+  renderReservations();
+  renderShare();
+  saveLedger();
+}
+
+function renderTrips() {
+  const list = document.getElementById("tripList");
+  if (!list) return;
+  list.innerHTML = trips.map(trip => {
+    const meta = trip.trip || {};
+    const id = normalizeTripId(trip);
+    const active = id === activeTripId;
+    return `
+      <div class="trip-card ${active ? "active" : ""}">
+        <div>
+          <div class="trip-card-title">${escapeHtml(meta.title || "無題の旅行")}</div>
+          <div class="meta">${escapeHtml(meta.destination || "")} ${escapeHtml(formatDate(meta.startDate))} - ${escapeHtml(formatDate(meta.endDate))}</div>
+        </div>
+        <div class="trip-actions">
+          ${active ? `<span class="badge paid">選択中</span>` : `<button class="btn" type="button" onclick="setActiveTrip('${escapeHtml(id)}')">開く</button>`}
+          <button class="btn icon-danger" type="button" onclick="deleteTrip('${escapeHtml(id)}')" aria-label="${escapeHtml(meta.title || "この旅行")}を削除">削除</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderHeader() {
+  const trip = ledger.trip || {};
+  document.getElementById("tripTitle").textContent = trip.title || "TabiLog";
+  document.getElementById("tripSubtitle").textContent =
+    `${trip.destination || ""} ${formatDate(trip.startDate)} - ${formatDate(trip.endDate)}`.trim();
+  const quickDate = document.getElementById("quickDate");
+  if (quickDate && !quickDate.value) quickDate.value = trip.startDate || new Date().toISOString().slice(0, 10);
+}
+
+function createBlankTrip() {
+  const title = prompt("旅行名を入力してください", "新しい旅行");
+  if (title === null) return;
+  const today = new Date().toISOString().slice(0, 10);
+  const next = {
+    schema: "travel-ledger",
+    version: 1,
+    trip: {
+      id: `trip_${Date.now()}`,
+      title: title.trim() || "新しい旅行",
+      destination: "",
+      startDate: today,
+      endDate: today,
+      currency: "JPY",
+      travelers: [],
+      memo: ""
+    },
+    itineraryItems: [],
+    reservations: [],
+    expenses: [],
+    notes: [],
+    packingItems: [],
+    sourceDocuments: []
+  };
+  trips.push(next);
+  activeTripId = next.trip.id;
+  ledger = next;
+  renderAll();
+}
+
+function addSampleTrip() {
+  const next = cloneTripWithNewId(sampleTrip);
+  trips.push(next);
+  activeTripId = next.trip.id;
+  ledger = next;
+  renderAll();
+}
+
+function addTripFromJSON(next) {
+  ensureUniqueTripId(next);
+  trips.push(next);
+  activeTripId = next.trip.id;
+  ledger = next;
+  renderAll();
+}
+
+function replaceCurrentTrip(next) {
+  next.trip ||= {};
+  next.trip.id = activeTripId;
+  ledger = next;
+  const index = trips.findIndex(trip => trip.trip?.id === activeTripId);
+  if (index >= 0) trips[index] = ledger;
+  renderAll();
+}
+
+function mergeArrayById(baseItems = [], nextItems = []) {
+  const byId = new Map();
+  for (const item of baseItems) {
+    if (item?.id) byId.set(item.id, item);
+  }
+  const merged = [...baseItems];
+  for (const item of nextItems || []) {
+    if (!item) continue;
+    if (item.id && byId.has(item.id)) {
+      const index = merged.findIndex(existing => existing?.id === item.id);
+      merged[index] = { ...merged[index], ...item };
+    } else {
+      merged.push(item);
+    }
+  }
+  return merged;
+}
+
+function mergeCurrentTrip(next) {
+  next.trip ||= {};
+  ledger.trip ||= {};
+  ledger.trip.title = ledger.trip.title || next.trip.title || "TabiLog";
+  ledger.trip.destination = ledger.trip.destination || next.trip.destination || "";
+  ledger.trip.startDate = [ledger.trip.startDate, next.trip.startDate].filter(Boolean).sort()[0] || "";
+  ledger.trip.endDate = [ledger.trip.endDate, next.trip.endDate].filter(Boolean).sort().pop() || "";
+  ledger.trip.currency = ledger.trip.currency || next.trip.currency || "JPY";
+  ledger.trip.travelers = [...new Set([...(ledger.trip.travelers || []), ...(next.trip.travelers || [])])];
+  ledger.trip.memo = [ledger.trip.memo, next.trip.memo].filter(Boolean).join("\n");
+
+  ledger.itineraryItems = mergeArrayById(ledger.itineraryItems, next.itineraryItems);
+  ledger.reservations = mergeArrayById(ledger.reservations, next.reservations);
+  ledger.expenses = mergeArrayById(ledger.expenses, next.expenses);
+  ledger.notes = mergeArrayById(ledger.notes, next.notes);
+  ledger.packingItems = mergeArrayById(ledger.packingItems, next.packingItems);
+  ledger.sourceDocuments = mergeArrayById(ledger.sourceDocuments, next.sourceDocuments);
+  renderAll();
+}
+
+function deleteTrip(id) {
+  const target = trips.find(trip => trip.trip?.id === id);
+  if (!target) return;
+  if (trips.length <= 1) {
+    alert("旅行は最低1件必要です。");
+    return;
+  }
+  if (!confirm(`「${target.trip?.title || "この旅行"}」を削除しますか？`)) return;
+  trips = trips.filter(trip => trip.trip?.id !== id);
+  if (activeTripId === id) {
+    activeTripId = trips[0].trip.id;
+    ledger = trips[0];
+  }
+  renderAll();
+}
+
+function renderSummary() {
+  const expenses = ledger.expenses || [];
+  const planned = expenses.reduce((s, e) => s + Number(e.plannedAmount || 0), 0);
+  const actual = expenses.reduce((s, e) => s + Number(e.actualAmount || 0), 0);
+  const unpaid = expenses.filter(e => e.paid === false).reduce((s, e) => s + Number(e.actualAmount || e.plannedAmount || 0), 0);
+  const next = getNextItem();
+  document.getElementById("plannedTotal").textContent = yen(planned);
+  document.getElementById("actualTotal").textContent = yen(actual);
+  document.getElementById("unpaidTotal").textContent = yen(unpaid);
+  document.getElementById("nextStat").textContent = next ? `${formatDate(next.start)} ${formatTime(next.start)}` : "未定";
+}
+
+function getNextItem() {
+  const items = [...(ledger.itineraryItems || [])]
+    .filter(item => item.start)
+    .sort((a, b) => new Date(a.start) - new Date(b.start));
+  if (!items.length) return null;
+
+  const now = new Date();
+  const upcoming = items.find(item => new Date(item.start) >= now);
+  if (upcoming) return upcoming;
+
+  const tripStart = ledger.trip?.startDate ? new Date(`${ledger.trip.startDate}T00:00:00+09:00`) : null;
+  if (tripStart && now < tripStart) return items[0];
+
+  return items[items.length - 1];
+}
+
+function renderItinerary() {
+  const list = document.getElementById("itineraryList");
+  const nextCard = document.getElementById("nextCard");
+  const next = getNextItem();
+  if (next) {
+    nextCard.innerHTML = `
+      <div class="next-label">NEXT</div>
+      <div class="next-title">${escapeHtml(formatDate(next.start))} ${escapeHtml(formatTime(next.start))} ${escapeHtml(next.title)}</div>
+      <div class="meta">${escapeHtml([next.location, next.destinationLocation].filter(Boolean).join(" -> "))}</div>
+      ${next.details ? `<div class="meta">${escapeHtml(next.details)}</div>` : ""}
+    `;
+    nextCard.style.display = "";
+  } else {
+    nextCard.style.display = "none";
+  }
+
+  const items = [...(ledger.itineraryItems || [])].sort((a, b) => String(a.start || "").localeCompare(String(b.start || "")));
+  if (!items.length) {
+    list.innerHTML = '<div class="empty">旅程がありません</div>';
+    return;
+  }
+  const groups = {};
+  for (const item of items) {
+    const key = dateOnly(item.start) || "日付未定";
+    (groups[key] ||= []).push(item);
+  }
+  list.innerHTML = Object.entries(groups).map(([date, dayItems]) => `
+    <div class="day">
+      <div class="day-title">${escapeHtml(formatDate(date))}<span>${escapeHtml(date)}</span></div>
+      ${dayItems.map(item => `
+        <div class="event">
+          <div class="event-time">${escapeHtml(formatTime(item.start))}</div>
+          <div class="event-body">
+            <button class="event-delete" type="button" aria-label="${escapeHtml(item.title)}を削除" onclick="deleteItineraryItem('${escapeHtml(item.id)}')">×</button>
+            <div class="event-title"><span class="type-tag ${escapeHtml(typeClass(item.type))}">${escapeHtml(typeLabel(item.type))}</span>${escapeHtml(item.title)}</div>
+            ${routeText(item) ? `<div class="route">${escapeHtml(routeText(item))}</div>` : ""}
+            ${item.details ? `<div class="event-detail details">${escapeHtml(item.details)}</div>` : ""}
+          </div>
+        </div>
+      `).join("")}
+    </div>
+  `).join("");
+}
+
+function deleteItineraryItem(id) {
+  const target = (ledger.itineraryItems || []).find(item => item.id === id);
+  if (!target) return;
+  if (!confirm(`「${target.title || "この予定"}」を削除しますか？`)) return;
+  ledger.itineraryItems = (ledger.itineraryItems || []).filter(item => item.id !== id);
+  renderAll();
+}
+
+function renderExpenses() {
+  const list = document.getElementById("expenseList");
+  renderCategoryTotals();
+  const expenses = [...(ledger.expenses || [])].sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+  if (!expenses.length) {
+    list.innerHTML = '<div class="empty">費用がありません</div>';
+    return;
+  }
+  list.innerHTML = expenses.map(e => `
+    <div class="expense-row">
+      <div>
+        <div class="expense-title">${escapeHtml(e.title)}</div>
+        <div class="meta">${escapeHtml(formatDate(e.date))} ・ ${escapeHtml(categoryLabel(e.category))} ・ <span class="badge ${e.paid ? "paid" : ""}">${e.paid ? "支払い済み" : e.paid === false ? "未払い" : "不明"}</span></div>
+        ${e.memo ? `<div class="meta">${escapeHtml(e.memo)}</div>` : ""}
+      </div>
+      <div>
+        <div class="amount">${escapeHtml(yen(e.actualAmount ?? e.plannedAmount))}</div>
+        <button class="btn icon-danger" type="button" onclick="deleteExpense('${escapeHtml(e.id)}')">削除</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function deleteExpense(id) {
+  const target = (ledger.expenses || []).find(e => e.id === id);
+  if (!target) return;
+  if (!confirm(`「${target.title || "この費用"}」を削除しますか？`)) return;
+  ledger.expenses = (ledger.expenses || []).filter(e => e.id !== id);
+  renderAll();
+}
+
+function renderCategoryTotals() {
+  const target = document.getElementById("categoryTotals");
+  const totals = new Map();
+  for (const expense of ledger.expenses || []) {
+    const amount = Number(expense.actualAmount ?? expense.plannedAmount ?? 0);
+    if (!amount) continue;
+    const key = expense.category || "other";
+    totals.set(key, (totals.get(key) || 0) + amount);
+  }
+  const rows = [...totals.entries()].sort((a, b) => b[1] - a[1]);
+  if (!rows.length) {
+    target.innerHTML = '<div class="empty">費用カテゴリはまだありません</div>';
+    return;
+  }
+  target.innerHTML = `<div class="category-grid">${rows.map(([key, amount]) => `
+    <div class="category-card">
+      <div class="category-label">${escapeHtml(categoryLabel(key))}</div>
+      <div class="category-amount">${escapeHtml(yen(amount))}</div>
+    </div>
+  `).join("")}</div>`;
+}
+
+function renderReservations() {
+  const list = document.getElementById("reservationList");
+  const reservations = ledger.reservations || [];
+  if (!reservations.length) {
+    list.innerHTML = '<div class="empty">予約情報がありません</div>';
+    return;
+  }
+  list.innerHTML = reservations.map(r => `
+    <div class="reservation-row">
+      <div>
+        <div class="reservation-title">${escapeHtml(r.provider || r.id)}</div>
+        <div class="meta">${escapeHtml(r.type || "")} ・ <span class="badge ${r.paymentStatus === "paid" ? "paid" : ""}">${escapeHtml(paymentLabel(r.paymentStatus))}</span></div>
+        ${r.confirmationCode ? `<div class="meta">予約番号: ${escapeHtml(r.confirmationCode)}</div>` : ""}
+        ${r.ticketNumber ? `<div class="meta">チケット番号: ${escapeHtml(r.ticketNumber)}</div>` : ""}
+        ${r.contactPhone ? `<div class="meta">電話: ${escapeHtml(r.contactPhone)}</div>` : ""}
+        ${r.address ? `<div class="meta">住所: ${escapeHtml(r.address)}</div>` : ""}
+        ${r.checkIn ? `<div class="meta">チェックイン: ${escapeHtml(formatDate(r.checkIn))} ${escapeHtml(formatTime(r.checkIn))}</div>` : ""}
+        ${r.checkOut ? `<div class="meta">チェックアウト: ${escapeHtml(formatDate(r.checkOut))} ${escapeHtml(formatTime(r.checkOut))}</div>` : ""}
+        ${r.memo ? `<div class="meta">${escapeHtml(r.memo)}</div>` : ""}
+      </div>
+    </div>
+  `).join("");
+}
+
+function paymentLabel(value) {
+  return {
+    paid: "支払い済み",
+    unpaid: "未払い",
+    pay_on_site: "現地払い",
+    partially_paid: "一部支払い",
+    unknown: "不明"
+  }[value] || "不明";
+}
+
+const shareThemes = {
+  shinryoku: {
+    name: "石垣ブルー",
+    bg: "#eef6fb",
+    card: "#ffffff",
+    ink: "#14313d",
+    muted: "#607986",
+    line: "#d5e7ef",
+    accent: "#0097c9",
+    accent2: "#28b8d4",
+    banner: "#0097c9",
+    gradient: "#28c0d8",
+    soft: "#e5f6fb"
+  },
+  ocean: {
+    name: "海色",
+    bg: "#f1fbfb",
+    card: "#ffffff",
+    ink: "#163033",
+    muted: "#557174",
+    line: "#cfe5e3",
+    accent: "#087f8c",
+    accent2: "#d66a50",
+    banner: "#008fbd",
+    gradient: "#12b7d6",
+    soft: "#e3f5f3"
+  },
+  kyoto: {
+    name: "墨と朱",
+    bg: "#f8f3ec",
+    card: "#fffdf9",
+    ink: "#282522",
+    muted: "#746a5e",
+    line: "#e2d6c8",
+    accent: "#3c3530",
+    accent2: "#b54832",
+    banner: "#3c3530",
+    gradient: "#b54832",
+    soft: "#f1e7dc"
+  },
+  snow: {
+    name: "雪景色",
+    bg: "#f5f8fa",
+    card: "#ffffff",
+    ink: "#25303a",
+    muted: "#64717c",
+    line: "#dce5ea",
+    accent: "#426f86",
+    accent2: "#9a6a50",
+    banner: "#426f86",
+    gradient: "#8fb8ca",
+    soft: "#eaf1f5"
+  },
+  onsen: {
+    name: "温泉",
+    bg: "#fbf5ef",
+    card: "#fffdf9",
+    ink: "#32271f",
+    muted: "#75675d",
+    line: "#e8d8c9",
+    accent: "#7a5a38",
+    accent2: "#b96346",
+    banner: "#7a5a38",
+    gradient: "#b96346",
+    soft: "#f4eadf"
+  }
+};
+
+function renderShare() {
+  const preset = document.getElementById("sharePreset")?.value || "companions";
+  const theme = document.getElementById("shareTheme")?.value || "shinryoku";
+  const preview = document.getElementById("sharePreview");
+  if (!preview) return;
+  preview.innerHTML = buildShareHTML(preset, theme, false);
+}
+
+function shareDayLabel(dayItems) {
+  const types = new Set(dayItems.map(item => item.type));
+  if (types.has("flight") && types.has("lodging")) return "移動・宿泊";
+  if (types.has("flight")) return "移動日";
+  if (types.has("lodging")) return "宿泊";
+  if (types.has("activity")) return "観光";
+  return "予定";
+}
+
+function buildShareHTML(preset, themeKey, fullDocument) {
+  const trip = ledger.trip || {};
+  const theme = shareThemes[themeKey] || shareThemes.shinryoku;
+  const showMoney = preset === "personal";
+  const showCodes = preset !== "external";
+  const items = [...(ledger.itineraryItems || [])]
+    .filter(item => canShow(item, preset))
+    .sort((a, b) => String(a.start || "").localeCompare(String(b.start || "")));
+  const groups = {};
+  for (const item of items) (groups[dateOnly(item.start) || "日付未定"] ||= []).push(item);
+  const expenses = (ledger.expenses || []).filter(e => showMoney && canShow(e, preset));
+  const lodgingReservations = (ledger.reservations || []).filter(r => r.type === "lodging");
+
+  const inner = `
+    <div style="border-bottom:3px solid ${theme.accent};padding-bottom:10px;margin-bottom:14px;">
+      <div style="color:${theme.accent};font-size:12px;font-weight:700;letter-spacing:.08em;">${escapeHtml(theme.name)}のしおり</div>
+      <h2 style="margin:2px 0 4px;color:${theme.accent};">${escapeHtml(trip.title || "旅のしおり")}</h2>
+      <p style="margin:0;color:${theme.muted};">${escapeHtml(trip.destination || "")} ${escapeHtml(formatDate(trip.startDate))} - ${escapeHtml(formatDate(trip.endDate))}</p>
+    </div>
+    ${lodgingReservations.length ? `
+      <section class="share-contact">
+        <h3 class="share-contact-title">宿泊先</h3>
+        ${lodgingReservations.map(r => `
+          <div class="share-contact-row">
+            <strong>${escapeHtml(r.provider || "宿泊先")}</strong>
+            ${r.address ? `<div>住所: ${escapeHtml(r.address)}</div>` : ""}
+            ${r.contactPhone ? `<div>電話: ${escapeHtml(r.contactPhone)}</div>` : ""}
+            ${(r.checkIn || r.checkOut) ? `<div>滞在: ${r.checkIn ? `${escapeHtml(formatDate(r.checkIn))} ${escapeHtml(formatTime(r.checkIn))}` : ""} - ${r.checkOut ? `${escapeHtml(formatDate(r.checkOut))} ${escapeHtml(formatTime(r.checkOut))}` : ""}</div>` : ""}
+          </div>
+        `).join("")}
+      </section>
+    ` : ""}
+    ${Object.entries(groups).map(([date, dayItems]) => `
+      <section class="share-day">
+        <h3 class="share-day-title">
+          <span>${escapeHtml(formatDate(date))}</span>
+          <small>${escapeHtml(shareDayLabel(dayItems))}</small>
+        </h3>
+        ${dayItems.map(item => `
+          <div class="share-item">
+            <div class="share-time">${escapeHtml(formatTime(item.start))}</div>
+            <div class="share-item-body">
+              <div>
+                <span class="share-type">${escapeHtml(typeLabel(item.type))}</span>
+                <strong class="share-item-title">${escapeHtml(item.title)}</strong>
+              </div>
+              ${routeText(item) ? `<div class="share-route">${escapeHtml(routeText(item))}</div>` : ""}
+              ${item.details && showCodes ? `<div class="share-details">${escapeHtml(item.details)}</div>` : ""}
+            </div>
+          </div>
+        `).join("")}
+      </section>
+    `).join("")}
+    ${showMoney ? `
+      <section>
+        <h3>費用</h3>
+        ${expenses.map(e => `<div>${escapeHtml(e.title)}: ${escapeHtml(yen(e.actualAmount ?? e.plannedAmount))}</div>`).join("")}
+      </section>
+    ` : ""}
+  `;
+
+  if (!fullDocument) return inner;
+  return `<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${escapeHtml(trip.title || "TabiLog")}</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",Meiryo,sans-serif;line-height:1.55;margin:0;background:${theme.bg};color:${theme.ink}}
+main{max-width:420px;margin:0 auto;padding:12px}
+h2{color:${theme.accent}}
+section{break-inside:avoid;page-break-inside:avoid}
+.share-contact,.share-day{background:${theme.card};border:1px solid ${theme.line};border-radius:8px;box-shadow:0 8px 24px rgba(75,61,38,.08)}
+.share-contact{margin:14px 0}
+.share-contact{padding:12px}
+.share-contact-title{color:${theme.accent};font-size:16px;margin:0 0 8px}
+.share-contact-row{font-size:13px}
+.share-contact-row strong{display:block;font-size:15px;margin-bottom:2px}
+.share-day{margin:12px 0 0;overflow:hidden}
+.share-day-title{background:linear-gradient(105deg, ${theme.banner || theme.accent} 0%, ${theme.gradient || theme.accent2} 100%);color:#fff;display:flex;flex-direction:column;font-size:18px;gap:0;line-height:1.25;margin:0;padding:10px 12px}
+.share-day-title small{font-size:11px;font-weight:700;opacity:.86}
+.share-day-title:after{display:none}
+.share-item{border-top:1px solid ${theme.line};display:grid;grid-template-columns:54px minmax(0,1fr);gap:8px;padding:10px 12px}
+.share-item:first-of-type{border-top:0}
+.share-time{color:${theme.muted};font-size:12px;font-weight:700;padding-top:2px}
+.share-type{background:${theme.soft};border-radius:999px;color:${theme.accent};display:inline-block;font-size:11px;font-weight:800;line-height:1;margin:0 5px 4px 0;padding:4px 7px;vertical-align:1px}
+.share-item-title{font-size:14px;line-height:1.42}
+.share-route{font-size:13px;margin-top:2px}
+.share-details{background:${theme.soft};border-radius:6px;color:${theme.muted};font-size:12px;margin-top:5px;padding:6px 8px}
+@media print{
+  @page{margin:12mm}
+  body{background:#fff;color:#111}
+  main{max-width:none;padding:0}
+  h2{font-size:22px}
+  .share-contact,.share-day{background:transparent;border:0;border-radius:0;box-shadow:none;padding:0}
+  .share-contact{border-top:2px solid #333;margin:12px 0 14px;padding-top:8px}
+  .share-contact-title{color:#111;font-size:15px;margin-bottom:4px}
+  .share-contact-row{font-size:12px}
+  .share-day{border-top:2px solid #333;margin-top:14px;padding-top:8px}
+  .share-day-title{background:transparent;color:#111;display:flex;flex-direction:row;font-size:16px;gap:8px;padding:0 0 4px}
+  .share-day-title small{color:#555;font-size:11px}
+  .share-day-title:after,.share-item{border-color:#bbb}
+  .share-item{display:grid;grid-template-columns:48px minmax(0,1fr);padding:7px 0}
+  .share-type,.share-details{background:transparent;border-radius:0;padding:0}
+  .share-details{color:#555}
+}
+</style>
+</head>
+<body><main>${inner}</main></body>
+</html>`;
+}
+
+function setupTabs() {
+  document.querySelectorAll(".tab").forEach(tab => {
+    tab.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      tab.classList.add("active");
+      document.getElementById(`view-${tab.dataset.view}`).classList.add("active");
+    });
+  });
+}
+
+function setupForm() {
+  const select = document.getElementById("quickCategory");
+  select.innerHTML = categories.map(([key, label]) => `<option value="${key}">${label}</option>`).join("");
+  const eventType = document.getElementById("eventType");
+  eventType.innerHTML = eventTypes.map(([key, label]) => `<option value="${key}">${label}</option>`).join("");
+  document.getElementById("quickDate").value = ledger.trip?.startDate || new Date().toISOString().slice(0, 10);
+  document.getElementById("eventDate").value = ledger.trip?.startDate || new Date().toISOString().slice(0, 10);
+  document.getElementById("expenseSheet").addEventListener("click", event => {
+    if (event.target.id === "expenseSheet") closeExpenseSheet();
+  });
+  document.getElementById("eventSheet").addEventListener("click", event => {
+    if (event.target.id === "eventSheet") closeEventSheet();
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      closeExpenseSheet();
+      closeEventSheet();
+    }
+  });
+  document.getElementById("expenseForm").addEventListener("submit", event => {
+    event.preventDefault();
+    const amount = Number(document.getElementById("quickAmount").value || 0);
+    const memo = document.getElementById("quickMemo").value.trim();
+    const date = document.getElementById("quickDate").value;
+    const category = document.getElementById("quickCategory").value;
+    if (!amount || !memo || !date) return;
+    ledger.expenses ||= [];
+    ledger.expenses.push({
+      id: `exp_manual_${Date.now()}`,
+      category,
+      title: memo,
+      date,
+      plannedAmount: null,
+      actualAmount: amount,
+      currency: ledger.trip?.currency || "JPY",
+      paid: true,
+      paymentMethod: null,
+      source: "manual",
+      visibility: "personal",
+      relatedItineraryId: null,
+      relatedReservationId: null,
+      memo: "手入力"
+    });
+    document.getElementById("quickAmount").value = "";
+    document.getElementById("quickMemo").value = "";
+    closeExpenseSheet();
+    renderAll();
+  });
+  document.getElementById("eventForm").addEventListener("submit", event => {
+    event.preventDefault();
+    const type = document.getElementById("eventType").value;
+    const date = document.getElementById("eventDate").value;
+    const startTime = document.getElementById("eventStartTime").value;
+    const endTime = document.getElementById("eventEndTime").value;
+    const title = document.getElementById("eventTitle").value.trim();
+    const location = document.getElementById("eventLocation").value.trim();
+    const destination = document.getElementById("eventDestination").value.trim();
+    const amount = Number(document.getElementById("eventAmount").value || 0);
+    const paidStatus = document.getElementById("eventPaid").value;
+    const memo = document.getElementById("eventMemo").value.trim();
+    if (!date || !startTime || !title) return;
+
+    const baseId = `manual_${Date.now()}`;
+    const expenseId = amount && paidStatus !== "none" ? `exp_${baseId}` : null;
+    ledger.itineraryItems ||= [];
+    ledger.itineraryItems.push({
+      id: `iti_${baseId}`,
+      type,
+      title,
+      start: `${date}T${startTime}:00+09:00`,
+      end: endTime ? `${date}T${endTime}:00+09:00` : null,
+      location: location || null,
+      destinationLocation: destination || null,
+      details: memo || "",
+      reservationId: null,
+      expenseId,
+      visibility: "companions",
+      source: "manual"
+    });
+
+    if (expenseId) {
+      ledger.expenses ||= [];
+      const isPaid = paidStatus === "paid";
+      ledger.expenses.push({
+        id: expenseId,
+        category: expenseCategoryForEventType(type),
+        title,
+        date,
+        plannedAmount: amount,
+        actualAmount: isPaid ? amount : null,
+        currency: ledger.trip?.currency || "JPY",
+        paid: isPaid,
+        paymentMethod: null,
+        source: "manual",
+        visibility: "personal",
+        relatedItineraryId: `iti_${baseId}`,
+        relatedReservationId: null,
+        memo: memo || "予定追加時に入力"
+      });
+    }
+
+    document.getElementById("eventTitle").value = "";
+    document.getElementById("eventLocation").value = "";
+    document.getElementById("eventDestination").value = "";
+    document.getElementById("eventAmount").value = "";
+    document.getElementById("eventMemo").value = "";
+    closeEventSheet();
+    renderAll();
+  });
+}
+
+function openExpenseSheet() {
+  const sheet = document.getElementById("expenseSheet");
+  sheet.classList.add("open");
+  const dateInput = document.getElementById("quickDate");
+  if (!dateInput.value) dateInput.value = ledger.trip?.startDate || new Date().toISOString().slice(0, 10);
+  setTimeout(() => document.getElementById("quickAmount").focus(), 0);
+}
+
+function closeExpenseSheet() {
+  document.getElementById("expenseSheet").classList.remove("open");
+}
+
+function openEventSheet() {
+  const sheet = document.getElementById("eventSheet");
+  sheet.classList.add("open");
+  const dateInput = document.getElementById("eventDate");
+  if (!dateInput.value) dateInput.value = ledger.trip?.startDate || new Date().toISOString().slice(0, 10);
+  setTimeout(() => document.getElementById("eventTitle").focus(), 0);
+}
+
+function closeEventSheet() {
+  document.getElementById("eventSheet").classList.remove("open");
+}
+
+function importJSON() {
+  importTripJSON("add");
+}
+
+function mergeCurrentTripFromJSON() {
+  importTripJSON("merge");
+}
+
+function replaceCurrentTripFromJSON() {
+  importTripJSON("replace");
+}
+
+function importTripJSON(mode) {
+  const error = document.getElementById("jsonError");
+  error.style.display = "none";
+  try {
+    const next = JSON.parse(document.getElementById("jsonInput").value);
+    if (next.schema !== "travel-ledger") throw new Error("schema が travel-ledger ではありません");
+    if (mode === "merge") {
+      mergeCurrentTrip(next);
+    } else if (mode === "replace") {
+      if (!confirm("現在開いている旅行を、このJSONで置き換えますか？")) return;
+      replaceCurrentTrip(next);
+    } else {
+      addTripFromJSON(next);
+    }
+  } catch (err) {
+    error.textContent = `読み込みできません: ${err.message}`;
+    error.style.display = "block";
+  }
+}
+
+function fillCurrentJSON() {
+  document.getElementById("jsonInput").value = JSON.stringify(ledger, null, 2);
+}
+
+async function copyAIPrompt() {
+  const prompt = document.getElementById("aiPrompt");
+  prompt.focus();
+  prompt.select();
+  try {
+    await navigator.clipboard.writeText(prompt.value);
+    alert("AI用プロンプトをコピーしました。");
+  } catch {
+    alert("プロンプトを選択しました。Ctrl+Cでコピーしてください。");
+  }
+}
+
+function resetSample() {
+  if (!confirm("現在開いている旅行を石垣島サンプルに戻しますか？ 手入力した支出は消えます。")) return;
+  const next = structuredClone(sampleTrip);
+  replaceCurrentTrip(next);
+}
+
+function downloadBlob(filename, content, type) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function exportCSV() {
+  const header = ["trip_id","trip_title","date","category","title","memo","planned_amount","actual_amount","currency","paid","payment_method","source","related_itinerary_id","related_reservation_id"];
+  const trip = ledger.trip || {};
+  const rows = (ledger.expenses || []).map(e => [
+    trip.id || "",
+    trip.title || "",
+    e.date || "",
+    categoryLabel(e.category),
+    e.title || "",
+    e.memo || "",
+    e.plannedAmount ?? "",
+    e.actualAmount ?? "",
+    e.currency || trip.currency || "JPY",
+    e.paid === true ? "paid" : e.paid === false ? "unpaid" : "",
+    e.paymentMethod || "",
+    e.source || "",
+    e.relatedItineraryId || "",
+    e.relatedReservationId || ""
+  ].map(csvCell).join(","));
+  downloadBlob("tabilog_expenses.csv", "\uFEFF" + [header.join(","), ...rows].join("\n"), "text/csv;charset=utf-8");
+}
+
+function csvCell(value) {
+  const text = String(value ?? "");
+  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+function exportJSON() {
+  downloadBlob("tabilog_trip.json", JSON.stringify(ledger, null, 2), "application/json;charset=utf-8");
+}
+
+function downloadShareHTML() {
+  const preset = document.getElementById("sharePreset").value;
+  const theme = document.getElementById("shareTheme").value;
+  downloadBlob(`tabilog_share_${preset}_${theme}.html`, buildShareHTML(preset, theme, true), "text/html;charset=utf-8");
+}
+
+function printShareHTML() {
+  const preset = document.getElementById("sharePreset").value;
+  const theme = document.getElementById("shareTheme").value;
+  const printWindow = window.open("", "_blank");
+  if (!printWindow) {
+    downloadBlob(`tabilog_print_${preset}_${theme}.html`, buildShareHTML(preset, theme, true), "text/html;charset=utf-8");
+    alert("印刷用ページを開けなかったため、HTMLとして保存しました。保存したHTMLを開いて印刷してください。");
+    return;
+  }
+
+  const printDocument = printWindow.document;
+  printDocument.open();
+  printDocument.write(buildShareHTML(preset, theme, true));
+  printDocument.close();
+  printWindow.focus();
+  setTimeout(() => printWindow.print(), 400);
+}
+
+setupTabs();
+setupForm();
+renderAll();
+
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+}
+</script>
+</body>
+</html>
