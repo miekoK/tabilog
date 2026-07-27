@@ -798,6 +798,7 @@
               <button class="btn" type="button" onclick="importJSON()">新しい旅行として追加</button>
               <button class="btn" type="button" onclick="replaceCurrentTripFromJSON()">今の旅行を置き換え</button>
               <button class="btn" type="button" onclick="fillCurrentJSON()">バックアップJSONを表示</button>
+              <button class="btn" type="button" onclick="clearJSONInput()">入力を消す</button>
             </div>
           </div>
         </div>
@@ -1842,6 +1843,13 @@ function importTripJSON(mode) {
 
 function fillCurrentJSON() {
   document.getElementById("jsonInput").value = JSON.stringify(ledger, null, 2);
+}
+
+function clearJSONInput() {
+  document.getElementById("jsonInput").value = "";
+  const error = document.getElementById("jsonError");
+  error.textContent = "";
+  error.style.display = "none";
 }
 
 const aiPromptTemplates = {
