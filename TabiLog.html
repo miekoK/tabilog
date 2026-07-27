@@ -398,8 +398,38 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 10px;
+    position: relative;
     padding: 12px 0;
     border-top: 1px solid var(--line);
+  }
+
+  .expense-row {
+    padding-right: 30px;
+  }
+
+  .expense-row .amount {
+    padding-right: 2px;
+  }
+
+  .expense-delete {
+    position: absolute;
+    top: 8px;
+    right: 0;
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 22px;
+    line-height: 1;
+    font-weight: 400;
+  }
+
+  .expense-delete:hover {
+    background: var(--soft);
+    color: var(--danger);
   }
 
   .expense-title, .reservation-title {
@@ -773,21 +803,13 @@
         </div>
         <div class="panel">
           <h2>AI用プロンプト</h2>
-          <textarea id="aiPrompt" class="prompt-box" readonly spellcheck="false">以下の旅行予約メールから、Google Calendarに登録する予定と、TabiLog用JSONを作成してください。
-
-やってほしいこと:
-1. Google Calendarに登録する予定を、日付・時刻・タイトル・場所・説明つきで整理してください。
-2. 同時にTabiLog用JSONを travel-ledger schema で作成してください。
-3. TabiLog JSONには trip / itineraryItems / reservations / expenses / notes を含めてください。
-4. expenses には航空券・宿泊・レンタカー・アクティビティなど予約由来の費用だけを入れてください。
-5. 旅行中に手入力する昼食・バス代・お土産などの支出は含めないでください。
-6. 不明な金額や電話番号は null にしてください。
-7. 予約番号、支払い状況、住所、電話番号、チェックイン/チェックアウト時刻が分かる場合は reservations に入れてください。
-8. 既存の旅行に追加するデータの場合でも、追加分だけでなく travel-ledger schema と trip を含むJSONにしてください。
-
-出力は次の順番にしてください:
-1. Google Calendar登録用の予定一覧
-2. TabiLogに貼り付けるJSONだけをコードブロックで出力</textarea>
+          <label>用途
+            <select id="promptMode" onchange="updateAIPrompt()">
+              <option value="calendar" selected>ミエコ用（Calendarあり）</option>
+              <option value="jsonOnly">TabiLogだけ</option>
+            </select>
+          </label>
+          <textarea id="aiPrompt" class="prompt-box" readonly spellcheck="false"></textarea>
           <div class="toolbar">
             <button class="btn primary" type="button" onclick="copyAIPrompt()">プロンプトをコピー</button>
           </div>
@@ -1360,6 +1382,7 @@ function renderExpenses() {
   }
   list.innerHTML = expenses.map(e => `
     <div class="expense-row">
+      <button class="expense-delete" type="button" aria-label="${escapeHtml(e.title || "この費用")}を削除" onclick="deleteExpense('${escapeHtml(e.id)}')">×</button>
       <div>
         <div class="expense-title">${escapeHtml(e.title)}</div>
         <div class="meta">${escapeHtml(formatDate(e.date))} ・ ${escapeHtml(categoryLabel(e.category))} ・ <span class="badge ${e.paid ? "paid" : ""}">${e.paid ? "支払い済み" : e.paid === false ? "未払い" : "不明"}</span></div>
@@ -1367,7 +1390,6 @@ function renderExpenses() {
       </div>
       <div>
         <div class="amount">${escapeHtml(yen(e.actualAmount ?? e.plannedAmount))}</div>
-        <button class="btn icon-danger" type="button" onclick="deleteExpense('${escapeHtml(e.id)}')">削除</button>
       </div>
     </div>
   `).join("");
@@ -1759,6 +1781,7 @@ function setupForm() {
     closeEventSheet();
     renderAll();
   });
+  updateAIPrompt();
 }
 
 function openExpenseSheet() {
@@ -1819,6 +1842,44 @@ function importTripJSON(mode) {
 
 function fillCurrentJSON() {
   document.getElementById("jsonInput").value = JSON.stringify(ledger, null, 2);
+}
+
+const aiPromptTemplates = {
+  calendar: `以下の旅行予約メールから、Google Calendarに登録する予定と、TabiLog用JSONを作成してください。
+
+やってほしいこと:
+1. Google Calendarに登録する予定を、日付・時刻・タイトル・場所・説明つきで整理してください。
+2. 同時にTabiLog用JSONを travel-ledger schema で作成してください。
+3. TabiLog JSONには trip / itineraryItems / reservations / expenses / notes を含めてください。
+4. expenses には航空券・宿泊・レンタカー・アクティビティなど予約由来の費用だけを入れてください。
+5. 旅行中に手入力する昼食・バス代・お土産などの支出は含めないでください。
+6. 不明な金額や電話番号は null にしてください。
+7. 予約番号、支払い状況、住所、電話番号、チェックイン/チェックアウト時刻が分かる場合は reservations に入れてください。
+8. 既存の旅行に追加するデータの場合でも、追加分だけでなく travel-ledger schema と trip を含むJSONにしてください。
+
+出力は次の順番にしてください:
+1. Google Calendar登録用の予定一覧
+2. TabiLogに貼り付けるJSONだけをコードブロックで出力`,
+  jsonOnly: `以下の旅行予約メールから、TabiLog用JSONを作成してください。
+
+やってほしいこと:
+1. Google Calendar用の予定作成は不要です。
+2. TabiLog用JSONを travel-ledger schema で作成してください。
+3. TabiLog JSONには trip / itineraryItems / reservations / expenses / notes を含めてください。
+4. itineraryItems には旅行日程として見返したい予定を、日付・時刻・タイトル・場所・説明つきで入れてください。
+5. expenses には航空券・宿泊・レンタカー・アクティビティなど予約由来の費用だけを入れてください。
+6. 旅行中に手入力する昼食・バス代・お土産などの支出は含めないでください。
+7. 不明な金額や電話番号は null にしてください。
+8. 予約番号、支払い状況、住所、電話番号、チェックイン/チェックアウト時刻が分かる場合は reservations に入れてください。
+9. 既存の旅行に追加するデータの場合でも、追加分だけでなく travel-ledger schema と trip を含むJSONにしてください。
+
+出力は、TabiLogに貼り付けるJSONだけをコードブロックで出してください。`
+};
+
+function updateAIPrompt() {
+  const mode = document.getElementById("promptMode")?.value || "calendar";
+  const prompt = document.getElementById("aiPrompt");
+  if (prompt) prompt.value = aiPromptTemplates[mode] || aiPromptTemplates.calendar;
 }
 
 async function copyCurrentTripJSON() {
