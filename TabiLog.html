@@ -319,13 +319,34 @@
   .event-body {
     position: relative;
     min-width: 0;
-    padding-right: 28px;
+    padding-right: 76px;
   }
 
-  .event-delete {
+  .event-actions {
     position: absolute;
     top: -2px;
     right: 0;
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .event-edit {
+    min-height: 26px;
+    padding: 3px 7px;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .event-edit:hover {
+    background: var(--soft);
+    color: var(--accent);
+  }
+
+  .event-delete {
     width: 26px;
     height: 26px;
     display: grid;
@@ -430,6 +451,13 @@
   .expense-delete:hover {
     background: var(--soft);
     color: var(--danger);
+  }
+
+  .expense-pay {
+    margin-top: 5px;
+    min-height: 28px;
+    padding: 4px 8px;
+    font-size: 12px;
   }
 
   .expense-title, .reservation-title {
@@ -634,6 +662,9 @@
 
   .sheet {
     width: min(100%, 560px);
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     margin: 0 auto;
     background: var(--card);
     border: 1px solid var(--line);
@@ -643,11 +674,17 @@
   }
 
   .sheet-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    margin-bottom: 10px;
+    margin: -14px -14px 10px;
+    padding: 14px;
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
   }
 
   .sheet-head h2 {
@@ -882,6 +919,7 @@
       <button class="btn" type="button" onclick="closeEventSheet()">閉じる</button>
     </div>
     <form class="form" id="eventForm">
+      <input type="hidden" id="eventEditId">
       <div class="form-row">
         <label>カテゴリ
           <select id="eventType"></select>
@@ -924,7 +962,7 @@
       <label>メモ
         <input type="text" id="eventMemo" placeholder="予約番号、持ち物、注意点など">
       </label>
-      <button class="btn primary" type="submit">追加する</button>
+      <button class="btn primary" id="eventSubmitButton" type="submit">追加する</button>
     </form>
   </div>
 </div>
@@ -1178,6 +1216,14 @@ function formatTime(value) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
   return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
+function inputDate(value) {
+  return dateOnly(value);
+}
+
+function inputTime(value) {
+  return formatTime(value);
 }
 
 function escapeHtml(value) {
@@ -1454,7 +1500,10 @@ function renderItinerary() {
         <div class="event">
           <div class="event-time">${escapeHtml(formatTime(item.start))}</div>
           <div class="event-body">
-            <button class="event-delete" type="button" aria-label="${escapeHtml(item.title)}を削除" onclick="deleteItineraryItem('${escapeHtml(item.id)}')">×</button>
+            <div class="event-actions">
+              <button class="event-edit" type="button" onclick="openEventSheet('${escapeHtml(item.id)}')">編集</button>
+              <button class="event-delete" type="button" aria-label="${escapeHtml(item.title)}を削除" onclick="deleteItineraryItem('${escapeHtml(item.id)}')">×</button>
+            </div>
             <div class="event-title"><span class="type-tag ${escapeHtml(typeClass(item.type))}">${escapeHtml(typeLabel(item.type))}</span>${escapeHtml(item.title)}</div>
             ${routeText(item) ? `<div class="route">${escapeHtml(routeText(item))}</div>` : ""}
             ${item.details ? `<div class="event-detail details">${escapeHtml(item.details)}</div>` : ""}
@@ -1491,9 +1540,21 @@ function renderExpenses() {
       </div>
       <div>
         <div class="amount">${escapeHtml(yen(e.actualAmount ?? e.plannedAmount))}</div>
+        ${e.paid !== true ? `<button class="btn expense-pay" type="button" onclick="markExpensePaid('${escapeHtml(e.id)}')">支払済にする</button>` : ""}
       </div>
     </div>
   `).join("");
+}
+
+function markExpensePaid(id) {
+  const target = (ledger.expenses || []).find(e => e.id === id);
+  if (!target) return;
+  target.paid = true;
+  if (target.actualAmount === null || target.actualAmount === undefined || target.actualAmount === "") {
+    target.actualAmount = target.plannedAmount ?? target.amount ?? 0;
+  }
+  target.paymentStatus = "paid";
+  renderAll();
 }
 
 function deleteExpense(id) {
@@ -1823,6 +1884,7 @@ function setupForm() {
   });
   document.getElementById("eventForm").addEventListener("submit", event => {
     event.preventDefault();
+    const editId = document.getElementById("eventEditId").value;
     const type = document.getElementById("eventType").value;
     const date = document.getElementById("eventDate").value;
     const startTime = document.getElementById("eventStartTime").value;
@@ -1835,11 +1897,13 @@ function setupForm() {
     const memo = document.getElementById("eventMemo").value.trim();
     if (!date || !startTime || !title) return;
 
-    const baseId = `manual_${Date.now()}`;
-    const expenseId = amount && paidStatus !== "none" ? `exp_${baseId}` : null;
-    ledger.itineraryItems ||= [];
-    ledger.itineraryItems.push({
-      id: `iti_${baseId}`,
+    const existingItem = editId ? (ledger.itineraryItems || []).find(item => item.id === editId) : null;
+    const baseId = existingItem?.id?.replace(/^iti_/, "") || `manual_${Date.now()}`;
+    let expenseId = existingItem?.expenseId || null;
+    if (amount && paidStatus !== "none" && !expenseId) expenseId = `exp_${baseId}`;
+    if (paidStatus === "none") expenseId = null;
+    const nextItem = {
+      id: existingItem?.id || `iti_${baseId}`,
       type,
       title,
       start: `${date}T${startTime}:00+09:00`,
@@ -1847,16 +1911,22 @@ function setupForm() {
       location: location || null,
       destinationLocation: destination || null,
       details: memo || "",
-      reservationId: null,
+      reservationId: existingItem?.reservationId || null,
       expenseId,
-      visibility: "companions",
-      source: "manual"
-    });
+      visibility: existingItem?.visibility || "companions",
+      source: existingItem?.source || "manual"
+    };
+    ledger.itineraryItems ||= [];
+    if (existingItem) {
+      ledger.itineraryItems = ledger.itineraryItems.map(item => item.id === editId ? nextItem : item);
+    } else {
+      ledger.itineraryItems.push(nextItem);
+    }
 
     if (expenseId) {
       ledger.expenses ||= [];
       const isPaid = paidStatus === "paid";
-      ledger.expenses.push({
+      const nextExpense = {
         id: expenseId,
         category: expenseCategoryForEventType(type),
         title,
@@ -1868,12 +1938,16 @@ function setupForm() {
         paymentMethod: null,
         source: "manual",
         visibility: "personal",
-        relatedItineraryId: `iti_${baseId}`,
+        relatedItineraryId: nextItem.id,
         relatedReservationId: null,
         memo: memo || "予定追加時に入力"
-      });
+      };
+      const expenseIndex = ledger.expenses.findIndex(expense => expense.id === expenseId);
+      if (expenseIndex >= 0) ledger.expenses[expenseIndex] = { ...ledger.expenses[expenseIndex], ...nextExpense };
+      else ledger.expenses.push(nextExpense);
     }
 
+    document.getElementById("eventEditId").value = "";
     document.getElementById("eventTitle").value = "";
     document.getElementById("eventLocation").value = "";
     document.getElementById("eventDestination").value = "";
@@ -1898,8 +1972,24 @@ function closeExpenseSheet() {
 }
 
 function openEventSheet() {
+  const editId = arguments[0];
   const sheet = document.getElementById("eventSheet");
   sheet.classList.add("open");
+  const item = editId ? (ledger.itineraryItems || []).find(entry => entry.id === editId) : null;
+  document.getElementById("eventSheetTitle").textContent = item ? "予定を編集" : "予定を追加";
+  document.getElementById("eventSubmitButton").textContent = item ? "更新する" : "追加する";
+  document.getElementById("eventEditId").value = item?.id || "";
+  document.getElementById("eventType").value = item?.type || document.getElementById("eventType").value || "activity";
+  document.getElementById("eventDate").value = item ? inputDate(item.start) : (document.getElementById("eventDate").value || ledger.trip?.startDate || new Date().toISOString().slice(0, 10));
+  document.getElementById("eventStartTime").value = item ? inputTime(item.start) : "";
+  document.getElementById("eventEndTime").value = item ? inputTime(item.end) : "";
+  document.getElementById("eventTitle").value = item?.title || "";
+  document.getElementById("eventLocation").value = item?.location || "";
+  document.getElementById("eventDestination").value = item?.destinationLocation || "";
+  const expense = item?.expenseId ? (ledger.expenses || []).find(entry => entry.id === item.expenseId) : null;
+  document.getElementById("eventAmount").value = expense ? (expense.actualAmount ?? expense.plannedAmount ?? "") : "";
+  document.getElementById("eventPaid").value = expense ? (expense.paid === true ? "paid" : "unpaid") : "none";
+  document.getElementById("eventMemo").value = item?.details || "";
   const dateInput = document.getElementById("eventDate");
   if (!dateInput.value) dateInput.value = ledger.trip?.startDate || new Date().toISOString().slice(0, 10);
   setTimeout(() => document.getElementById("eventTitle").focus(), 0);
@@ -1907,6 +1997,9 @@ function openEventSheet() {
 
 function closeEventSheet() {
   document.getElementById("eventSheet").classList.remove("open");
+  document.getElementById("eventSheetTitle").textContent = "予定を追加";
+  document.getElementById("eventSubmitButton").textContent = "追加する";
+  document.getElementById("eventEditId").value = "";
 }
 
 function importJSON() {
