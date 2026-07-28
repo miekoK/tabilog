@@ -982,6 +982,102 @@ function ensureUniqueTripId(trip) {
   return trip.trip.id;
 }
 
+function asLocationName(value) {
+  if (!value) return null;
+  if (typeof value === "string") return value;
+  return value.name || value.title || value.city || null;
+}
+
+function asTravelerName(value) {
+  if (!value) return "";
+  if (typeof value === "string") return value;
+  return value.name || value.fullName || "";
+}
+
+function normalizePaidStatus(expense) {
+  if (typeof expense.paid === "boolean") return expense.paid;
+  const status = expense.paymentStatus || expense.status;
+  if (status === "paid" || status === "支払い済み") return true;
+  if (status === "unpaid" || status === "pay_on_site" || status === "未払い" || status === "現地払い") return false;
+  return expense.paid ?? null;
+}
+
+function normalizeTravelLedger(source) {
+  const next = structuredClone(source);
+  next.schema = next.schema || "travel-ledger";
+  next.version = next.version || 1;
+  next.trip ||= {};
+  next.trip.currency ||= "JPY";
+  next.trip.travelers = (next.trip.travelers || []).map(asTravelerName).filter(Boolean);
+
+  next.itineraryItems = (next.itineraryItems || []).map(item => {
+    const start = item.start || item.startDateTime || item.departureDateTime || item.dateTime || item.date || null;
+    const end = item.end || item.endDateTime || item.arrivalDateTime || null;
+    const location = item.location || asLocationName(item.departure) || asLocationName(item.departureLocation);
+    const destinationLocation = item.destinationLocation || asLocationName(item.arrival) || asLocationName(item.arrivalLocation);
+    const details = item.details || item.notes || item.memo || item.content || "";
+    return {
+      ...item,
+      id: item.id || `iti_import_${Date.now()}_${Math.random().toString(16).slice(2)}`,
+      start,
+      end,
+      location,
+      destinationLocation,
+      details,
+      visibility: item.visibility || "companions"
+    };
+  });
+
+  next.reservations = (next.reservations || []).map(reservation => {
+    const contactPhone = reservation.contactPhone || reservation.phoneNumber || reservation.contact?.phoneNumber || reservation.contact?.alternatePhoneNumber || null;
+    const address = reservation.address || reservation.location?.address || reservation.hotel?.address || null;
+    const checkIn = reservation.checkIn || reservation.checkInTime || reservation.departureDateTime || null;
+    const checkOut = reservation.checkOut || reservation.checkOutTime || reservation.arrivalDateTime || null;
+    const memoParts = [
+      reservation.memo,
+      reservation.fareType ? `運賃: ${reservation.fareType}` : "",
+      reservation.flightNumber ? `便名: ${reservation.flightNumber}` : ""
+    ].filter(Boolean);
+    return {
+      ...reservation,
+      id: reservation.id || `res_import_${Date.now()}_${Math.random().toString(16).slice(2)}`,
+      provider: reservation.provider || reservation.title || reservation.name || "",
+      confirmationCode: reservation.confirmationCode || reservation.reservationNumber || reservation.bookingNumber || reservation.confirmationNumber || null,
+      contactPhone,
+      address,
+      checkIn,
+      checkOut,
+      memo: memoParts.join("。")
+    };
+  });
+
+  next.expenses = (next.expenses || []).map(expense => {
+    const amount = expense.amount ?? expense.totalAmount ?? expense.plannedAmount ?? expense.actualAmount ?? null;
+    const paid = normalizePaidStatus(expense);
+    return {
+      ...expense,
+      id: expense.id || `exp_import_${Date.now()}_${Math.random().toString(16).slice(2)}`,
+      category: expense.category || "other",
+      date: expense.date || expense.paymentDeadline || next.trip.startDate || "",
+      plannedAmount: expense.plannedAmount ?? amount,
+      actualAmount: expense.actualAmount ?? (paid === true ? amount : null),
+      paid,
+      relatedReservationId: expense.relatedReservationId || expense.reservationId || null,
+      memo: expense.memo || (expense.paymentDeadline ? `支払期限: ${expense.paymentDeadline}` : "")
+    };
+  });
+
+  next.notes = (next.notes || []).map(note => ({
+    ...note,
+    id: note.id || `note_import_${Date.now()}_${Math.random().toString(16).slice(2)}`,
+    body: note.body || note.content || note.memo || ""
+  }));
+
+  next.packingItems ||= [];
+  next.sourceDocuments ||= [];
+  return next;
+}
+
 function createEmptyTrip(title = "新しい旅行") {
   const today = new Date().toISOString().slice(0, 10);
   return {
@@ -1012,13 +1108,16 @@ function loadTrips() {
     if (savedTrips) {
       const parsed = JSON.parse(savedTrips);
       if (Array.isArray(parsed) && parsed.length) {
-        parsed.forEach(normalizeTripId);
+        parsed.forEach((trip, index) => {
+          parsed[index] = normalizeTravelLedger(trip);
+          normalizeTripId(parsed[index]);
+        });
         return parsed;
       }
     }
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
-      const parsed = JSON.parse(saved);
+      const parsed = normalizeTravelLedger(JSON.parse(saved));
       normalizeTripId(parsed);
       return [parsed];
     }
@@ -1045,6 +1144,7 @@ function saveTrips() {
 }
 
 function saveLedger() {
+  ledger = normalizeTravelLedger(ledger);
   normalizeTripId(ledger);
   saveTrips();
 }
@@ -1825,7 +1925,7 @@ function importTripJSON(mode) {
   const error = document.getElementById("jsonError");
   error.style.display = "none";
   try {
-    const next = JSON.parse(document.getElementById("jsonInput").value);
+    const next = normalizeTravelLedger(JSON.parse(document.getElementById("jsonInput").value));
     if (next.schema !== "travel-ledger") throw new Error("schema が travel-ledger ではありません");
     if (mode === "merge") {
       mergeCurrentTrip(next);
@@ -1864,6 +1964,21 @@ const aiPromptTemplates = {
 6. 不明な金額や電話番号は null にしてください。
 7. 予約番号、支払い状況、住所、電話番号、チェックイン/チェックアウト時刻が分かる場合は reservations に入れてください。
 8. 既存の旅行に追加するデータの場合でも、追加分だけでなく travel-ledger schema と trip を含むJSONにしてください。
+9. 下記のTabiLog標準フィールド名を必ず使ってください。別名は使わないでください。
+
+TabiLog標準フィールド:
+- itineraryItems: id, type, title, start, end, location, destinationLocation, details, reservationId, expenseId, visibility, source
+- reservations: id, type, provider, confirmationCode, ticketNumber, contactPhone, address, url, checkIn, checkOut, paymentStatus, cancellationDeadline, memo, source
+- expenses: id, category, title, date, plannedAmount, actualAmount, currency, paid, paymentMethod, source, visibility, relatedItineraryId, relatedReservationId, memo
+- notes: id, date, title, body, visibility
+
+特に重要:
+- startDateTime / endDateTime ではなく start / end を使う
+- departure / arrival ではなく location / destinationLocation を使う
+- reservationNumber ではなく confirmationCode を使う
+- amount ではなく plannedAmount または actualAmount を使う
+- paymentStatus だけでなく paid を true / false / null で入れる
+- content ではなく body を使う
 
 出力は次の順番にしてください:
 1. Google Calendar登録用の予定一覧
@@ -1880,6 +1995,21 @@ const aiPromptTemplates = {
 7. 不明な金額や電話番号は null にしてください。
 8. 予約番号、支払い状況、住所、電話番号、チェックイン/チェックアウト時刻が分かる場合は reservations に入れてください。
 9. 既存の旅行に追加するデータの場合でも、追加分だけでなく travel-ledger schema と trip を含むJSONにしてください。
+10. 下記のTabiLog標準フィールド名を必ず使ってください。別名は使わないでください。
+
+TabiLog標準フィールド:
+- itineraryItems: id, type, title, start, end, location, destinationLocation, details, reservationId, expenseId, visibility, source
+- reservations: id, type, provider, confirmationCode, ticketNumber, contactPhone, address, url, checkIn, checkOut, paymentStatus, cancellationDeadline, memo, source
+- expenses: id, category, title, date, plannedAmount, actualAmount, currency, paid, paymentMethod, source, visibility, relatedItineraryId, relatedReservationId, memo
+- notes: id, date, title, body, visibility
+
+特に重要:
+- startDateTime / endDateTime ではなく start / end を使う
+- departure / arrival ではなく location / destinationLocation を使う
+- reservationNumber ではなく confirmationCode を使う
+- amount ではなく plannedAmount または actualAmount を使う
+- paymentStatus だけでなく paid を true / false / null で入れる
+- content ではなく body を使う
 
 出力は、TabiLogに貼り付けるJSONだけをコードブロックで出してください。`
 };
