@@ -646,6 +646,14 @@
     box-shadow: var(--shadow);
   }
 
+  .app.import-mode .bottom-action {
+    display: none;
+  }
+
+  .app.import-mode .footer-space {
+    height: 20px;
+  }
+
   .sheet-backdrop {
     position: fixed;
     inset: 0;
@@ -1826,8 +1834,14 @@ function setupTabs() {
       document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
       tab.classList.add("active");
       document.getElementById(`view-${tab.dataset.view}`).classList.add("active");
+      updateBottomAction(tab.dataset.view);
     });
   });
+  updateBottomAction(document.querySelector(".tab.active")?.dataset.view || "itinerary");
+}
+
+function updateBottomAction(viewName) {
+  document.querySelector(".app")?.classList.toggle("import-mode", viewName === "import");
 }
 
 function setupForm() {
